@@ -287,12 +287,12 @@ t("empty snapshot: nothing but the envelope", () => {
   for (const k of ["wedding", "replies", "tasks", "budget", "team", "dayOf", "door", "vendorsToday", "weddings", "needsYou", "pass", "myDay"]) assert.equal((e as Record<string, unknown>)[k], null, k);
 });
 
-t("flag: off unless the release flag or the dev override is set; alexnico2026 never", () => {
+t("flag: off unless the release flag or the dev override is set; alexnico2026 always (owner switched on Nov 9)", () => {
   assert.equal(F.watchEnabled({ flagOn: false, slug: "demo", force: false }), false);
   assert.equal(F.watchEnabled({ flagOn: true, slug: "demo", force: false }), true);
   assert.equal(F.watchEnabled({ flagOn: false, slug: "demo", force: true }), true);
-  assert.equal(F.watchEnabled({ flagOn: true, slug: "alexnico2026", force: false }), false);
-  assert.equal(F.watchEnabled({ flagOn: false, slug: "alexnico2026", force: true }), false);
+  assert.equal(F.watchEnabled({ flagOn: false, slug: "alexnico2026", force: false }), true);
+  assert.equal(F.watchEnabled({ flagOn: false, slug: "dante-y-gleicy", force: false }), false);
   assert.equal(F.watchEnabled({ flagOn: true, slug: null, force: false }), true);
 });
 

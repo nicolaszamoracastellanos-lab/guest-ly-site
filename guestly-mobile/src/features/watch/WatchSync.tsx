@@ -41,7 +41,7 @@ import { buildCoupleSnapshot, buildGuestSnapshot, buildPlannerSnapshot, emptySna
 import type { WatchLang, WatchSnapshot } from "./types";
 
 /** Dev only: EXPO_PUBLIC_WATCH_FORCE=1 turns the watch on without the release flag
- *  (never for alexnico2026). Not set in any eas.json profile. */
+ *  (alexnico2026 is always on). Not set in any eas.json profile. */
 const FORCE = process.env.EXPO_PUBLIC_WATCH_FORCE === "1";
 
 // ---------------------------------------------------------------- small hooks
