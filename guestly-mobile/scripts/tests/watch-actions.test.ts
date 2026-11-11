@@ -52,6 +52,7 @@ function rig(over: Record<string, unknown> = {}) {
       for (const e of script) onEvent(e as never);
       return { ok: over.outcomeOk !== false };
     },
+    aiAllowed: async () => over.aiAllowed !== false,
     refresh: async () => {
       state.refreshed += 1;
     },
@@ -212,6 +213,20 @@ await t("coordinator.ask: streams to the role's route, joins replies, remembers 
   await p.actions.handle("coordinator.ask", JSON.stringify({ text: "What needs me today?" }));
   assert.equal(p.streams[0].path, "/planner/coordinator");
   assert.equal((await r.actions.handle("coordinator.ask", JSON.stringify({ text: "  " }))).ok, false);
+});
+
+await t("coordinator: without the phone's AI permission nothing is sent; the watch says where to allow it (5.1.2(i))", async () => {
+  const r = rig({ aiAllowed: false });
+  const a = await r.actions.handle("coordinator.ask", JSON.stringify({ text: "Who hasn't replied?" }));
+  assert.equal(a.ok, true);
+  assert.match(a.data!.text as string, /allow it there\. Nothing was sent\./);
+  assert.equal(a.data!.card, null);
+  const b = await r.actions.handle("coordinator.confirm", JSON.stringify({ actionId: "act-9" }));
+  assert.match(b.data!.text as string, /Nothing was sent/);
+  assert.equal(r.streams.length, 0);
+  r.state.lang = "es";
+  assert.match((await r.actions.handle("coordinator.ask", JSON.stringify({ text: "x" }))).data!.text as string, /No se envió nada/);
+  assert.equal(r.streams.length, 0);
 });
 
 await t("coordinator: a card with a one-tap confirm is offered; a typed-confirm card sends you to the phone", async () => {

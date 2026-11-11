@@ -292,6 +292,7 @@ t("flag: off unless the release flag or the dev override is set; alexnico2026 al
   assert.equal(F.watchEnabled({ flagOn: true, slug: "demo", force: false }), true);
   assert.equal(F.watchEnabled({ flagOn: false, slug: "demo", force: true }), true);
   assert.equal(F.watchEnabled({ flagOn: false, slug: "alexnico2026", force: false }), true);
+  assert.equal(F.watchEnabled({ flagOn: false, slug: "demo-review", force: false }), true); // App Review's wedding
   assert.equal(F.watchEnabled({ flagOn: false, slug: "dante-y-gleicy", force: false }), false);
   assert.equal(F.watchEnabled({ flagOn: true, slug: null, force: false }), true);
 });

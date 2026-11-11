@@ -33,14 +33,16 @@ export type WatchDeps = {
   newEventId: () => string;
   now: () => number;
   stream: (path: string, body: Record<string, unknown>, onEvent: (e: StreamEventLike) => void) => Promise<{ ok: boolean }>;
+  /** Apple 5.1.2(i): true only when this person allowed the Coordinator in the phone app. */
+  aiAllowed: () => Promise<boolean>;
   refresh: () => Promise<void>;
   onArrival: (a: { name: string; table: string | null }) => void;
   errText: (e: unknown) => string;
 };
 
 const TEXT = {
-  en: { notAllowed: "Not available for this account", viewOnly: "View only", openPhone: "Open Guest-ly on your iPhone to confirm.", confirm: "Confirm", unknown: "That did not work", noSession: "Open Guest-ly on your iPhone" },
-  es: { notAllowed: "No disponible para esta cuenta", viewOnly: "Solo lectura", openPhone: "Abre Guest-ly en tu iPhone para confirmar.", confirm: "Confirmar", unknown: "No funcionó", noSession: "Abre Guest-ly en tu iPhone" },
+  en: { notAllowed: "Not available for this account", viewOnly: "View only", openPhone: "Open Guest-ly on your iPhone to confirm.", confirm: "Confirm", unknown: "That did not work", noSession: "Open Guest-ly on your iPhone", allowAi: "Before the first question, open the Coordinator in Guest-ly on your iPhone and allow it there. Nothing was sent." },
+  es: { notAllowed: "No disponible para esta cuenta", viewOnly: "Solo lectura", openPhone: "Abre Guest-ly en tu iPhone para confirmar.", confirm: "Confirmar", unknown: "No funcionó", noSession: "Abre Guest-ly en tu iPhone", allowAi: "Antes de la primera pregunta, abre el Coordinador en Guest-ly en tu iPhone y permítelo ahí. No se envió nada." },
 };
 
 const MAX_ANSWER = 600;
@@ -76,6 +78,9 @@ export function createWatchActions(deps: WatchDeps) {
   async function ask(body: Record<string, unknown>): Promise<ActionReply> {
     const role = staff();
     if (!role) return fail(T().notAllowed);
+    // The permission sheet lives on the phone. Without a yes there, nothing leaves
+    // the phone; the watch shows where to allow it, as an answer it can scroll.
+    if (!(await deps.aiAllowed())) return ok({ text: T().allowAi, card: null });
     const key = `${role}:${deps.slug() ?? ""}`;
     let text = "";
     const got: { card: CardLike | null; error: string } = { card: null, error: "" };

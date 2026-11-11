@@ -54,6 +54,13 @@ export function forgetConsentMemory() {
 }
 registerScopedReset(forgetConsentMemory);
 
+/** Has this person already allowed `scope` on this phone? For senders with no
+ *  screen of their own (the watch): they never open the sheet, they only read
+ *  the answer, and send nothing without a yes. */
+export async function aiConsentGiven(userId: string, scope: ConsentScope): Promise<boolean> {
+  return missingScopes(await readRecord(userId), scope).length === 0;
+}
+
 type Pending = { scopes: ConsentScope[]; index: number; resolve: (ok: boolean) => void };
 
 export function useAiConsentGate() {

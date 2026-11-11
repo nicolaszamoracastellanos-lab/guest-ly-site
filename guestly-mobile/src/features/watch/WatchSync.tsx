@@ -17,6 +17,7 @@ import { useCoupleRunsheet } from "@/features/runsheet/hooks";
 import { useTasksBoard } from "@/features/tasks/hooks";
 import { useVendors } from "@/features/vendors/hooks";
 import { streamPost } from "@/features/assistant/stream";
+import { aiConsentGiven } from "@/features/aiconsent/ConsentGate";
 import { get, post } from "@/lib/api";
 import {
   useCoupleDayOf,
@@ -267,6 +268,10 @@ export function WatchHost() {
       newEventId,
       now: () => Date.now(),
       stream: (path, body, onEvent) => streamPost(path, body, (e) => onEvent(e as never), { lang: live.current.lang }),
+      aiAllowed: async () => {
+        const id = live.current.me?.user.id;
+        return id ? aiConsentGiven(id, "coordinator") : false;
+      },
       refresh,
       onArrival: setLastArrival,
       errText: (e) => errorText(e, live.current.lang, ""),

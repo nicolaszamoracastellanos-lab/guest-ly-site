@@ -12,9 +12,11 @@ import type { BlockIn, CoupleIn, DayOfBlockIn, GuestIn, PlannerIn, VendorIn, Wat
 const OVERRUN_GRACE_MIN = 5;
 
 /** Wedding slugs the watch is always on for, whatever the release flag says.
- *  Nicolas's own wedding, switched on by his explicit word on Nov 9 2026. Every
- *  other wedding still waits for the MW_WATCH release flag. */
-export const WATCH_ALWAYS = ["alexnico2026"];
+ *  Nicolas's own wedding, switched on by his explicit word on Nov 9 2026, and
+ *  demo-review, the fictional wedding App Review signs in to (so the reviewer
+ *  sees the watch app whatever the flag row says). Every other wedding still
+ *  waits for the MW_WATCH release flag. */
+export const WATCH_ALWAYS = ["alexnico2026", "demo-review"];
 
 export function emptySnapshot(lang: WatchLang, nowMs: number, enabled = true): WatchSnapshot {
   return { v: 1, at: nowMs, lang, enabled, role: "none", wedding: null, replies: null, tasks: null, budget: null, team: null, dayOf: null, door: null, vendorsToday: null, weddings: null, needsYou: null, pass: null, myDay: null };
