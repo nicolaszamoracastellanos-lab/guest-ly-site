@@ -9,7 +9,7 @@ import React, { useCallback, useState } from "react";
 import { View, Pressable, StyleSheet } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { plural, useCopy } from "@/i18n";
+import { useCopy } from "@/i18n";
 import { useCoupleHome, useMore } from "@/lib/hooks";
 import { useUserSession } from "@/lib/session";
 import { useTasksBoard } from "@/features/tasks/hooks";
@@ -100,7 +100,6 @@ export default function CoupleTools() {
     { key: "seating", icon: "grid", name: c.plan.seating, num: seatingNum, route: "/couple/seating" },
   ];
   const days = home.data?.countdown && !home.data.countdown.passed ? home.data.countdown.days : null;
-  const requests = more.data?.entries.requests?.count;
   const code = settings.data?.invite_code ?? null;
 
   return (
@@ -157,7 +156,7 @@ export default function CoupleTools() {
         {album ? <MenuRow icon="camera" title={a.title} sub={a.coupleSub} onPress={() => router.push("/couple/album" as never)} testID="tools-album" /> : null}
         {thankyou ? <MenuRow icon="mail" title={ty.title} sub={ty.rowSub} onPress={() => router.push("/couple/thankyou" as never)} testID="tools-thankyou" /> : null}
         <MenuRow icon="book" title={c.more.brain} sub={c.more.brainSub} onPress={() => router.push("/couple/brain")} testID="tools-brain" />
-        <MenuRow icon="tasks" title={c.more.requests} sub={typeof requests === "number" && requests > 0 ? plural(requests, copy.more.subs.requests) : c.more.requestsSub} onPress={() => router.push("/couple/requests")} testID="tools-requests" />
+        {/* Planner requests live at the top of Tasks since Nov 12 2026, as on the web. */}
         <MenuRow icon="star" title={c.more.insights} sub={c.more.insightsSub} onPress={() => router.push("/couple/insights")} testID="tools-insights" />
         <MenuRow icon="info" title={c.more.guide} sub={c.more.guideSub} onPress={() => router.push({ pathname: "/web", params: { path: "/guide", title: c.more.guide } } as never)} testID="tools-guide" />
         <MenuRow icon="gear" title={c.tools.settings} sub={c.more.settingsSub} onPress={() => router.push("/settings")} testID="tools-settings" last />

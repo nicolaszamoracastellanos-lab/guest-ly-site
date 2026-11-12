@@ -1,5 +1,7 @@
 // Tasks: the couple's own list grouped by date, plus the board shared with
-// the planner. Web parity for /tasks and the tasks half of /requests.
+// the planner. Web parity for /tasks and the tasks half of /requests. Since
+// Nov 12 2026 the planner's requests are reached from here too (on the web
+// Requests is no longer a place of its own: it is the top of Tasks).
 
 import React, { useMemo, useRef, useState } from "react";
 import { View, FlatList, Pressable } from "react-native";
@@ -11,12 +13,13 @@ import { failedText } from "@/features/shared/requests";
 import { post } from "@/lib/api";
 import { useOnline } from "@/lib/query";
 import { useUserSession } from "@/lib/session";
-import { Screen, TopBar, BigTitle, Segmented, Chip, ChipRow, Card, Button, Skeleton, Stack, SectionLabel, T, Row, Icon, Banner, useTopInset, useBottomClearance, COLUMN, QueryError, OfflineState, StaleBanner, retryConnection, usePullRefresh, DockedActions, useScrimScroll, toast, toastError } from "@/ui";
+import { Screen, TopBar, BigTitle, Segmented, Chip, ChipRow, Card, ListRow, Button, Skeleton, Stack, SectionLabel, T, Row, Icon, Banner, useTopInset, useBottomClearance, COLUMN, QueryError, OfflineState, StaleBanner, retryConnection, usePullRefresh, DockedActions, useScrimScroll, toast, toastError } from "@/ui";
 import { colors } from "@/ui/tokens";
 import { COPY } from "@/features/tasks/copy";
 import { useTasksBoard, useSharedBoard, KEYS, TASK_INVALIDATE, type Board, type TaskGroup, type TaskView, type BoardTask } from "@/features/tasks/hooks";
 import { TaskRowItem, SharedTaskRow, EmptyList } from "@/features/tasks/ui";
 import { useSafeBack } from "@/lib/nav";
+import { useCoupleRequests } from "@/lib/hooks";
 
 type Segment = "ours" | "board";
 type Row_ = { kind: "header"; key: string; label: string; count: number } | { kind: "task"; key: string; task: TaskView; last: boolean } | { kind: "shared"; key: string; task: BoardTask; last: boolean };
@@ -40,11 +43,15 @@ export default function CoupleTasks() {
   const [boardFilter, setBoardFilter] = useState<"all" | "open" | "done">("open");
   const board = useTasksBoard();
   const shared = useSharedBoard("couple");
+  // The planner's requests: one row at the top, only for a wedding that has any.
+  const requests = useCoupleRequests();
+  const requestRows = requests.data?.requests ?? [];
+  const requestsOpen = requestRows.filter((r) => r.status === "open").length;
   const data = board.data;
   // The list on screen: the couple's own, or the board shared with the planner.
   const current = segment === "ours" ? board : shared;
   // Pull to refresh (S2): both lists, so switching segment shows fresh data.
-  const pull = usePullRefresh(() => Promise.all([board.refetch(), shared.refetch()]));
+  const pull = usePullRefresh(() => Promise.all([board.refetch(), shared.refetch(), requests.refetch()]));
 
   const rows = useMemo<Row_[]>(() => {
     if (segment === "board") {
@@ -101,6 +108,13 @@ export default function CoupleTasks() {
       {progress && progress.total ? (
         <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.ivory09, marginTop: 14, overflow: "hidden" }}>
           <View style={{ width: `${pct}%`, height: 6, backgroundColor: colors.gold }} />
+        </View>
+      ) : null}
+      {requestRows.length ? (
+        <View style={{ marginTop: 14 }}>
+          <Card kind="solid" padding={2} style={{ paddingHorizontal: 18 }}>
+            <ListRow title={copy.plannerRequests} sub={requestsOpen ? fmt(copy.plannerRequestsOpen, { n: requestsOpen }) : copy.plannerRequestsNone} onPress={() => router.push("/couple/requests")} last />
+          </Card>
         </View>
       ) : null}
       <View style={{ marginTop: 16 }}>
