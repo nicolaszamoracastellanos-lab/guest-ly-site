@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { fmt, plural, useCopy, useLang } from "@/i18n";
 import { useFeatureCopy } from "@/i18n/feature";
 import { API_BASE, authHeaders, isMissingEndpoint, post } from "@/lib/api";
+import { shareAlbumSign } from "@/features/exports/download";
 import { errorText } from "@/features/shared/requests";
 import { useSafeBack } from "@/lib/nav";
 import { useUserSession } from "@/lib/session";
@@ -59,6 +60,7 @@ export function CoupleAlbumScreen() {
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function moderate(ids: string[], to: "approved" | "hidden") {
@@ -121,6 +123,20 @@ export function CoupleAlbumScreen() {
               .then(() => toast(c.copied))
               .catch(() => {})
           }
+        />
+      ) : null}
+      {/* The printable QR sign, as on the web's album page (Nov 12 2026). */}
+      {shareUrl ? (
+        <IconButton
+          name="qr"
+          label={c.sign}
+          onPress={() => {
+            if (signing) return;
+            setSigning(true);
+            void shareAlbumSign({ lang })
+              .catch(() => toast(c.signFailed))
+              .finally(() => setSigning(false));
+          }}
         />
       ) : null}
       {canEdit && settings ? <IconButton name="gear" label={c.settings} onPress={() => setSettingsOpen(true)} /> : null}
