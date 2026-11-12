@@ -14,7 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCopy, useLang, relTime } from "@/i18n";
 import { useFeatureCopy } from "@/i18n/feature";
 import { post } from "@/lib/api";
-import { errorText } from "@/features/shared/requests";
+import { errorText, failedText } from "@/features/shared/requests";
 import { useUserSession } from "@/lib/session";
 import { Screen, TopBar, T, Row, Button, Badge, Stack, Skeleton, Icon, Card, ChatList, ChatComposer, useKeyboardOpen, usePullRefresh, renderInlineBold, toast, type ChatListHandle } from "@/ui";
 import { colors } from "@/ui/tokens";
@@ -131,7 +131,7 @@ export function Conversation({ id }: { id: string }) {
       await post(`/couple/messages/questions/dismiss`, { question });
       await Promise.all([refetch(), invalidate()]);
     } catch (err) {
-      toast(errorText(err, lang, app.common.errorBody), { icon: "warning" });
+      toast(failedText(c.notQuestionFailed, err, lang), { icon: "warning" });
     } finally {
       dismissing.current.delete(question);
     }
