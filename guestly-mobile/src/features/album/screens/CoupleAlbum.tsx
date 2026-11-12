@@ -134,7 +134,7 @@ export function CoupleAlbumScreen() {
             if (signing) return;
             setSigning(true);
             void shareAlbumSign({ lang })
-              .catch(() => toast(c.signFailed))
+              .catch(() => toast(c.signFailed, { icon: "warning" }))
               .finally(() => setSigning(false));
           }}
         />
