@@ -122,6 +122,21 @@ export function Conversation({ id }: { id: string }) {
     }
   }
 
+  // "Not a question": the flag on that line is closed for good (the portal's gap ledger).
+  const dismissing = useRef(new Set<string>());
+  async function notQuestion(question: string) {
+    if (dismissing.current.has(question)) return;
+    dismissing.current.add(question);
+    try {
+      await post(`/couple/messages/questions/dismiss`, { question });
+      await Promise.all([refetch(), invalidate()]);
+    } catch (err) {
+      toast(errorText(err, lang, app.common.errorBody), { icon: "warning" });
+    } finally {
+      dismissing.current.delete(question);
+    }
+  }
+
   async function markHandled() {
     setHandling(true);
     try {
@@ -211,7 +226,7 @@ export function Conversation({ id }: { id: string }) {
           </View>
         ) : null}
         {lines.map((m) => (
-          <Bubble key={m.id} m={m} name={data?.name ?? ""} onAddToBrain={(q) => router.push({ pathname: "/couple/brain/section/[key]", params: { key: "faq", gap: q } })} />
+          <Bubble key={m.id} m={m} name={data?.name ?? ""} onAddToBrain={(q) => router.push({ pathname: "/couple/brain/section/[key]", params: { key: "faq", gap: q } })} onNotQuestion={canEdit ? (q) => void notQuestion(q) : undefined} />
         ))}
         {pendingOut.map((o) => (
           <Mine key={o.key} o={o} onRetry={() => void send(o.text, o.key)} />
@@ -246,7 +261,7 @@ function Mine({ o, onRetry }: { o: Outgoing; onRetry: () => void }) {
 }
 
 /** One transcript line. Without `onAddToBrain` (read-only viewers) the "teach this answer" action is not shown. */
-export function Bubble({ m, name, onAddToBrain }: { m: TranscriptLine; name: string; onAddToBrain?: (q: string) => void }) {
+export function Bubble({ m, name, onAddToBrain, onNotQuestion }: { m: TranscriptLine; name: string; onAddToBrain?: (q: string) => void; /** "Not a question" (web parity, Nov 12 2026): closes the flag on this line. */ onNotQuestion?: (q: string) => void }) {
   const c = useFeatureCopy(COPY);
   const { lang } = useLang();
   const guest = m.role === "guest";
@@ -295,6 +310,13 @@ export function Bubble({ m, name, onAddToBrain }: { m: TranscriptLine; name: str
             <Pressable onPress={() => onAddToBrain(m.gap_question!)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }}>
               <T v="meta13" color={colors.goldLight}>
                 {c.addToBrain}
+              </T>
+            </Pressable>
+          ) : null}
+          {m.gap_question && onNotQuestion ? (
+            <Pressable onPress={() => onNotQuestion(m.gap_question!)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }}>
+              <T v="meta13" color={colors.ivory70}>
+                {c.notQuestion}
               </T>
             </Pressable>
           ) : null}
