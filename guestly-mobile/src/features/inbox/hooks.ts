@@ -22,6 +22,9 @@ export type InboxItem = {
   for_couple?: boolean;
   /** Portal wave 13: up to 3 open questions the concierge could not answer. */
   unanswered_questions?: string[];
+  /** Portal Nov 12 2026 (additive, absent on an older portal): what the message for the couple
+   *  is, good wishes to read or a request for them. Null while it is not read yet. */
+  for_couple_intent?: "wish" | "request" | null;
 };
 
 export type TranscriptLine = {

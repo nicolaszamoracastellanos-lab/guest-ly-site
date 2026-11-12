@@ -33,6 +33,8 @@ type Filter = (typeof FILTERS)[number];
 export function Inbox() {
   const pane = usePane();
   const ic = useFeatureCopy(COPY);
+  // The two labels of a message for the couple, as the web shows them.
+  const intentLabels = React.useMemo(() => ({ wish: ic.forYouWish, request: ic.forYouRequest }), [ic]);
   const c = useCoupleCopy();
   const { lang } = useLang();
   const router = useRouter();
@@ -187,7 +189,7 @@ export function Inbox() {
           ListHeaderComponent={<View style={{ paddingTop: top }}>{header}</View>}
           contentContainerStyle={[COLUMN, { paddingBottom: clearance }]}
           ListEmptyComponent={convEmpty}
-          renderItem={({ item: m }) => <ThreadRow m={m} selected={m.id === pane.selected} onOpen={(id) => pane.open(id, () => router.push({ pathname: "/couple/messages/[id]", params: { id } }))} channelLabel={ic.channel[m.channel] ?? m.channel} lang={lang} gapLabel={ic.gap} forYouLabel={ic.forYou} upsetLabel={m.sentiment === "frustrated" ? ic.frustrated : m.sentiment === "negative" ? ic.upset : null} emptyPreview={ic.messages(m.message_count)} />}
+          renderItem={({ item: m }) => <ThreadRow m={m} selected={m.id === pane.selected} onOpen={(id) => pane.open(id, () => router.push({ pathname: "/couple/messages/[id]", params: { id } }))} channelLabel={ic.channel[m.channel] ?? m.channel} lang={lang} gapLabel={ic.gap} forYouLabel={ic.forYou} intentLabels={intentLabels} upsetLabel={m.sentiment === "frustrated" ? ic.frustrated : m.sentiment === "negative" ? ic.upset : null} emptyPreview={ic.messages(m.message_count)} />}
         />
       </Screen>
       )}
@@ -284,7 +286,7 @@ function PickGuestSheet({ visible, onClose, onPick }: { visible: boolean; onClos
   );
 }
 
-export const ThreadRow = React.memo(function ThreadRow({ m, onOpen, selected, channelLabel, lang, gapLabel, forYouLabel, upsetLabel, emptyPreview }: { m: InboxItem; onOpen: (id: string) => void; selected?: boolean; channelLabel: string; lang: "en" | "es"; gapLabel: string; forYouLabel: string; upsetLabel: string | null; emptyPreview: string }) {
+export const ThreadRow = React.memo(function ThreadRow({ m, onOpen, selected, channelLabel, lang, gapLabel, forYouLabel, intentLabels, upsetLabel, emptyPreview }: { m: InboxItem; onOpen: (id: string) => void; selected?: boolean; channelLabel: string; lang: "en" | "es"; gapLabel: string; forYouLabel: string; /** The two labels of a message for the couple (web parity, Nov 12 2026); without them the row says For you. */ intentLabels?: { wish: string; request: string }; upsetLabel: string | null; emptyPreview: string }) {
   return (
     <View style={{ paddingHorizontal: 24 }}>
       <Pressable onPress={() => onOpen(m.id)} accessibilityRole="button" accessibilityLabel={`${m.name}, ${channelLabel}, ${m.preview || emptyPreview}`} accessibilityState={{ selected: !!selected }} style={({ pressed }) => [styles.row, selected && styles.rowSelected, pressed && { opacity: 0.75 }]}>
@@ -302,7 +304,7 @@ export const ThreadRow = React.memo(function ThreadRow({ m, onOpen, selected, ch
           {upsetLabel || m.has_gap || m.for_couple ? (
             <Row gap={6} style={{ marginTop: 2 }}>
               {upsetLabel ? <Badge label={upsetLabel} kind="red" /> : null}
-              {m.for_couple ? <Badge label={forYouLabel} kind="gold" /> : null}
+              {m.for_couple ? <Badge label={(m.for_couple_intent && intentLabels?.[m.for_couple_intent]) || forYouLabel} kind="gold" /> : null}
               {m.has_gap ? <Badge label={gapLabel} kind="amber" /> : null}
             </Row>
           ) : null}
