@@ -51,7 +51,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   // and 1.3.0 builds already exist in App Store Connect. The iOS build number is not
   // set here: eas.json has appVersionSource "remote" and the production profile
   // has autoIncrement, so EAS assigns the next number at build time.
-  version: "1.5.0",
+  // 1.6.0 (Nov 12 2026): the app side of the Nov 11 portal feedback (planner requests inside
+  // Tasks, How to use Guest-ly, the Good wishes / Request label, Not a question, the album's
+  // QR sign). 1.5.0 (the watch app) was waiting for Apple's review when this was built, so
+  // the upload needs a higher version.
+  version: "1.6.0",
   // The iPhone Duo's inner display ignores declared orientations and Apple asks
   // every app to support them all (tent pose, inner landscape, Split View).
   orientation: "default",
