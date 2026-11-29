@@ -14,7 +14,7 @@ import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Directory, File, Paths } from "expo-file-system";
 import { post, ApiFailure } from "@/lib/api";
-import { albumBody, nextToSend, patchEntry, readUploadStart, resizeFor, UPLOAD_MAX_BYTES, type UploadEntry } from "./grid";
+import { albumBody, byteCount, nextToSend, patchEntry, readUploadStart, resizeFor, uploadFraction, UPLOAD_MAX_BYTES, type UploadEntry } from "./grid";
 
 let scope = "none";
 let queue: UploadEntry[] = [];
@@ -101,7 +101,7 @@ export async function pickPhotos(): Promise<PickResult> {
       const src = new File(out.uri);
       const kept = new File(dir, `${id}.jpg`);
       src.move(kept);
-      added.push({ client_id: id, uri: kept.uri, bytes: kept.size ?? 0, state: "queued", progress: 0, error: null, attempts: 0, created_at: Date.now() });
+      added.push({ client_id: id, uri: kept.uri, bytes: byteCount(kept.size), state: "queued", progress: 0, error: null, attempts: 0, created_at: Date.now() });
     } catch {
       // An unreadable pick is skipped; the others still go.
     }
@@ -127,7 +127,7 @@ async function sendOne(e: UploadEntry): Promise<void> {
   try {
     const file = new File(e.uri);
     if (!file.exists) throw new ApiFailure(400, { code: "not_image", message_en: "", message_es: "" });
-    const bytes = file.size ?? e.bytes;
+    const bytes = byteCount(file.size) || e.bytes;
     if (bytes > UPLOAD_MAX_BYTES) throw new ApiFailure(413, { code: "too_large", message_en: "", message_es: "" });
     const start = readUploadStart(await post<unknown>("/guest/album", albumBody.uploadUrl(bytes)));
     if (!start) throw new ApiFailure(500, null);
@@ -139,12 +139,18 @@ async function sendOne(e: UploadEntry): Promise<void> {
       mimeType: "image/jpeg",
       sessionType: "foreground",
       onProgress: ({ bytesSent, totalBytes }) => {
-        const p = totalBytes > 0 ? bytesSent / totalBytes : 0;
-        // A redraw per 5 percent is enough for the ring.
-        if (p - last >= 0.05 || p >= 1) {
-          last = p;
-          queue = patchEntry(queue, e.client_id, { progress: Math.min(0.98, p) });
-          emit();
+        // The counts can arrive as BigInt on iOS: uploadFraction makes them numbers.
+        // The ring is cosmetic, so nothing here may ever throw into the upload.
+        try {
+          const p = uploadFraction(bytesSent, totalBytes);
+          // A redraw per 5 percent is enough for the ring.
+          if (p - last >= 0.05 || p >= 1) {
+            last = p;
+            queue = patchEntry(queue, e.client_id, { progress: Math.min(0.98, p) });
+            emit();
+          }
+        } catch {
+          // a frozen ring is better than a failed photo
         }
       },
     });

@@ -182,3 +182,23 @@ export function queueSummary(q: UploadEntry[]): { total: number; done: number; f
   const failed = q.filter((e) => e.state === "failed").length;
   return { total, done, failed, active: q.some((e) => e.state === "queued" || e.state === "uploading") };
 }
+
+/**
+ * A native byte count as a plain number. expo-file-system can hand sizes and
+ * upload progress over as BigInt on iOS, and BigInt mixed with a number in
+ * arithmetic throws ("Cannot convert 0 to BigInt", app 1.5.0 and 1.6.0, Nov
+ * 2026). Anything not a finite count reads 0.
+ */
+export function byteCount(v: unknown): number {
+  if (typeof v === "bigint") return Number(v);
+  if (typeof v === "number" && Number.isFinite(v) && v >= 0) return v;
+  if (typeof v === "string" && /^\d+$/.test(v)) return Number(v);
+  return 0;
+}
+
+/** Share of an upload sent, 0..1, from native counts of any numeric type. */
+export function uploadFraction(sent: unknown, total: unknown): number {
+  const t = byteCount(total);
+  if (t <= 0) return 0;
+  return Math.min(1, Math.max(0, byteCount(sent) / t));
+}
