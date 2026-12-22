@@ -111,7 +111,7 @@
   --vignette: rgba(6, 8, 12, 0.38);
   --grain-opacity: 0.03;
 
-  /* Static backdrop (WebGL gated off): the pre-wave-5 accent glows. */
+  /* Static backdrop of the legal pages: the pre-wave-5 accent glows. */
   --stage-wash:
     radial-gradient(90% 60% at 70% 20%, var(--accent-12) 0%, transparent 60%),
     radial-gradient(120% 80% at 30% 90%, var(--accent-08) 0%, transparent 55%);
@@ -175,7 +175,7 @@
   --vignette: rgba(122, 95, 51, 0.13);
   --grain-opacity: 0.025;
 
-  /* Static backdrop: the same sunlit wash the canvas paints (white light
+  /* Static backdrop: the same sunlit wash the home page has (white light
      top-left, champagne top-right, a breath of blush bottom-left). */
   --stage-wash:
     radial-gradient(70% 60% at 100% 0%, rgba(240, 222, 192, 0.9) 0%, transparent 70%),

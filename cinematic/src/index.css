@@ -10,7 +10,7 @@
 }
 
 html {
-  scroll-behavior: auto; /* GSAP owns the scroll feel */
+  scroll-behavior: auto;
   background: var(--bg);
 }
 
@@ -84,17 +84,8 @@ html.theme-switching .overlay-page * {
   transform: none;
 }
 
-/* The R3F canvas (or its static gradient stand-in) sits fixed behind all
-   scrolling content. */
-.webgl-stage {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-}
-
-/* Static themed backdrop: shown while the three.js chunk loads and as the
-   permanent backdrop when WebGL is gated off (low memory, save-data,
-   reduced motion, context failure). */
+/* Still themed backdrop of the legal pages. The home page has the moving one
+   (src/stage/). */
 .static-stage {
   position: fixed;
   inset: 0;
@@ -102,7 +93,7 @@ html.theme-switching .overlay-page * {
   background: var(--stage-wash), var(--bg);
 }
 
-/* Scrolling DOM content above the canvas. */
+/* Scrolling DOM content above the stage. */
 .overlay-root {
   position: relative;
   z-index: 1;
