@@ -1,28 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="night">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      /* Theme bootstrap: resolve the ladder (stored choice, then OS
-         preference, then night) and stamp <html> before first paint. */
-      (function () {
-        var theme = null;
-        try {
-          theme = localStorage.getItem('gl-theme');
-        } catch (e) {}
-        if (theme !== 'day' && theme !== 'night') {
-          theme =
-            window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-              ? 'day'
-              : 'night';
-        }
-        document.documentElement.setAttribute('data-theme', theme);
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'day' ? '#faf6f0' : '#0d1117');
-      })();
-    </script>
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#0d1117" />
     <meta name="description" content="Guest-ly is the AI-powered wedding platform: a 24/7 concierge for your guests on WhatsApp and the web, a wedding website with per-person RSVPs, and a couple portal with its own AI Coordinator." />
     <meta property="og:title" content="Guest-ly: AI Concierge &amp; Wedding Platform" />
@@ -37,8 +18,8 @@
     <link rel="canonical" href="https://guest-ly.com/" />
     <link rel="icon" type="image/svg+xml" href="/favicon-diamond.svg" />
     <!-- Fonts are self-hosted (src/styles/fonts.css, files in /fonts/). Only the
-         face of the largest first paint is preloaded: Inter, for p.hero__sub. -->
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/inter-v20-latin.woff2" />
+         face of the largest first paint is preloaded: Cormorant, for the h1. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cormorant-garamond-latin-wght.woff2" />
     <!-- json-ld: generated from src/seo/jsonld.ts at build time -->
     <title>Guest-ly: AI Concierge &amp; Wedding Platform</title>
   </head>

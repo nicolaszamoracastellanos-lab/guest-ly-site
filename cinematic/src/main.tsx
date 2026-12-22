@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import './styles/site.css'
+import Page from './ui/Page.tsx'
 import { legalRoute } from './legal-route.ts'
 
 const rootEl = document.getElementById('root')!
@@ -32,7 +32,7 @@ const legal = legalRoute()
 if (legal) {
   import('./ui/LegalPage.tsx').then((m) => boot(<m.LegalPage kind={legal} />), () => {})
 } else {
-  boot(<App />)
+  boot(<Page />)
 }
 
 /* #23 landing analytics: its own small chunk, fetched only when a beacon URL

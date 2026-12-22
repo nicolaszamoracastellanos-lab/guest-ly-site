@@ -6,7 +6,7 @@ import { COORDINATOR_MONTHLY, COORDINATOR_ONCE } from './pricing.ts';
 
 /* PAYMENTS: live Stripe Payment Links (created Sep 5 2026 in the Guest-ly
    Stripe account, Managed Payments off, promo codes on, phone required).
-   '' for any entry makes the wizard fall back to "we'll send you a payment
+   '' for any entry makes the order form fall back to "we'll send you a payment
    link" so nothing breaks. */
 export type PayLinkKey =
   | 'essentials'
@@ -37,17 +37,13 @@ export const ADDON_MONTHLY = COORDINATOR_MONTHLY;
 export const ORDER_INBOX = 'nicolas@guest-ly.com';
 
 /* WhatsApp number, digits only with country code (e.g. '59171234567');
-   '' hides the WhatsApp button on the confirmation step. */
+   '' hides the WhatsApp button after the order. */
 export const WHATSAPP = '19106107193';
 
 /* LIVE HERO DEMO: endpoint of the dedicated sandbox concierge (a fictional
    demo wedding on its own tenant). See docs/sandbox-bot-setup.md for how to
-   stand it up. NEVER point this at the alexnico production functions.
-   '' ships the scripted loop; a URL turns the hero chat into a real,
-   typeable conversation. */
+   stand it up. NEVER point this at the alexnico production functions. */
 export const SANDBOX_BOT_ENDPOINT = 'https://alexnico.guest-ly.com/.netlify/functions/demo-chat';
-
-export const LIVE_DEMO: 'live' | 'scripted' = SANDBOX_BOT_ENDPOINT ? 'live' : 'scripted';
 
 /* Client-side guardrails for the live demo (the sandbox function must add
    its own IP rate limiting and a low max_tokens cap on top). */
@@ -57,20 +53,11 @@ export const DEMO_LIMITS = {
   minIntervalMs: 3000,
 };
 
-/* LANDING ANALYTICS (#23): where the cookieless beacon posts its counts.
-   '' today (off). The value is set in vite.config.ts (SITE_BEACON_URL there),
-   which writes it into the build as a literal so an empty one leaves the
-   beacon out entirely. */
-export const SITE_BEACON_URL: string = import.meta.env.VITE_SITE_BEACON_URL;
-
-/* LEGAL: registered entity name for the footer and terms page. Lives in
-   site-facts.ts so the build scripts can read it too. */
-export { LEGAL_ENTITY } from './site-facts.ts';
-
 export function sendNotification(subject: string, data: Record<string, string>) {
   return fetch(`https://formsubmit.co/ajax/${ORDER_INBOX}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    keepalive: true, /* it must survive the page moving on to Stripe */
     body: JSON.stringify({ _subject: subject, _captcha: 'false', _template: 'box', ...data }),
   });
 }

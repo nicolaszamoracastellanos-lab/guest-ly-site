@@ -168,3 +168,19 @@ REVISE 1: tour/channel panes rendered side by side (display:grid beat the hidden
 REVISE 2: hydration mismatch #418 on the built output. Two causes, both fixed: the prerender snapshot embedded the runtime chat transcript (now stripped in prerender.mjs), and adjacent JSX text children ({label} + literal) merge into single DOM text nodes in a snapshot-based prerender (all such patterns rewritten as single expressions; spacing via CSS). Hydration now clean in light and dark schemes.
 NUMBERS: initial JS 319.73KB uncompressed / 96.81KB gzip (over the wave-5 255KB by the weight of the new interactive sections; still under the deferred three.js chunk by 3x). First-paint visible words 1,198 (up from 599 by design: Nico chose breadth + interactivity over brevity; detail sits behind disclosure).
 Screenshots: docs/wave5-screens/w51* (scenario confirmed, coordinator done, platform day 1440, channels ES day 390, stepper ES night 390, compare mobile).
+
+---
+
+## New home page (Dec 22, 2026)
+
+Asked for: a faster, friendlier site. Nico approved the design preview the same day, his own wedding's totals included.
+
+- One look (night, ivory and gold, Cormorant Garamond and Jost, the portal's "guest lights"). Gone: day and night switch, WebGL stage, marquee, platform tour with its screenshots pipeline, competitor table, four-step wizard.
+- Order: hero with the live demo chat, our own wedding in numbers, six tools to try, how it works, planners, prices, guides, FAQ, reviews, close. Sections live in cinematic/src/ui, words in src/copy.ts, prices in src/pricing.ts.
+- The guest slider picks the plan. One order form emails the order (FormSubmit, keepalive) and opens that plan's Stripe Payment Link.
+- Grande now reads "301 guests and up" (it said 500+, which left 301 to 499 with no plan).
+- Old links (#coordinator, #platform=checkin, #compare, #founding and the rest) land on what replaced them.
+- Prerender rule: words that meet on one line are one string, and a canvas ships without a size, or hydration finds a mismatch.
+- The landing beacon stays off. Before it is turned on, the portal must accept the new section names "proof" and "planners" (PORTAL_LACKS in scripts/test-beacon.mjs).
+- New test: scripts/test-order.mjs (chat, tools, slider, all seven Stripe links, old links, widths). contrast.mjs now reads every painted word.
+- Numbers, same machine: Lighthouse mobile 68 to 99-100, blocking time 7,550 ms to 50-120 ms, page weight 643 KB to 185 KB, initial JS 98 KB to 81 KB gzip.

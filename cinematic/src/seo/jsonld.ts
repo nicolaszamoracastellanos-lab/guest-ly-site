@@ -2,7 +2,7 @@
    vite.config.ts injects the result at build time in place of the
    JSON_LD_MARKER comment, so the Product offers always carry the plan
    cards' names, prices and guest caps (src/pricing.ts), and the FAQPage
-   carries the visible answers of the EN FAQ items marked `ld: true`.
+   carries the visible answers of the EN FAQ.
    scripts/check-seo.mjs compares the built page against it. */
 
 import type { SiteCopy } from '../copy.ts';
@@ -38,13 +38,11 @@ export function faqLd(t: SiteCopy) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: t.faq.items
-      .filter((item) => item.ld)
-      .map((item) => ({
-        '@type': 'Question',
-        name: item.q,
-        acceptedAnswer: { '@type': 'Answer', text: item.a },
-      })),
+    mainEntity: t.faq.items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
   };
 }
 

@@ -28,7 +28,7 @@ expect('offer prices = PLANS', product.offers.map((o) => Number(o.price)), Objec
 expect(
   'offer guest caps',
   product.offers.map((o) => o.description.split('.')[0]),
-  ['Up to 160 guests', 'Up to 300 guests', '500+ guests'],
+  ['Up to 160 guests', 'Up to 300 guests', '301 guests and up'],
 );
 expect('currency', [...new Set(product.offers.map((o) => o.priceCurrency))], ['USD']);
 if (/\b60 guests/.test(JSON.stringify(product))) errors.push('the old 60-guest cap is back in the offers');
@@ -42,11 +42,10 @@ for (const loc of ['en', 'es']) {
     expect(`${loc} ${plan.id} guests`, plan.guests, guestsLabel(plan.id, loc));
   });
 }
-expect('es caps', copy.es.pricing.plans.map((p) => p.guests), ['Hasta 160 invitados', 'Hasta 300 invitados', '500+ invitados']);
+expect('es caps', copy.es.pricing.plans.map((p) => p.guests), ['Hasta 160 invitados', 'Hasta 300 invitados', 'Desde 301 invitados']);
 
 /* Every copy string, EN and ES, may name only our own prices and the
-   included month count from pricing.ts. Competitor prices in the compare
-   table are the one exception. A hand-typed "$79" or "5 months" that
+   included month count from pricing.ts.  A hand-typed "$79" or "5 months" that
    pricing.ts no longer says fails here, before the page or the JSON-LD
    (built from this copy) can disagree with the wizard and the plan cards. */
 const OUR_AMOUNTS = new Set([...Object.values(PLANS).map((p) => p.price), COORDINATOR_ONCE, COORDINATOR_MONTHLY, MAINTENANCE_MONTHLY]);
@@ -54,7 +53,6 @@ function* strings(node, path) {
   if (typeof node === 'string') yield [path, node];
   else if (Array.isArray(node)) for (const [i, v] of node.entries()) yield* strings(v, `${path}[${i}]`);
   else if (node && typeof node === 'object') {
-    if (/\.compare\.columns\[\d+\]$/.test(path) && node.id !== 'guestly') return;
     for (const [k, v] of Object.entries(node)) yield* strings(v, `${path}.${k}`);
   }
 }
@@ -72,14 +70,14 @@ for (const loc of ['en', 'es']) {
     }
   }
 }
-if (priced < 30) errors.push(`only ${priced} prices found in the copy; the walk is not reaching the pricing strings`);
+if (priced < 16) errors.push(`only ${priced} prices found in the copy; the walk is not reaching the pricing strings`);
 expect('ordinalEn', [1, 2, 3, 4, 5, 11, 12, 13, 21, 22].map(ordinalEn), ['1st', '2nd', '3rd', '4th', '5th', '11th', '12th', '13th', '21st', '22nd']);
 
-/* FAQ: only items marked ld, word for word. */
+/* FAQ: every question on the page, word for word. */
 const faq = faqLd(copy.en);
-const marked = copy.en.faq.items.filter((i) => i.ld);
+const marked = copy.en.faq.items;
 expect('faq count', faq.mainEntity.length, marked.length);
-if (marked.length < 5) errors.push(`only ${marked.length} FAQ items marked ld`);
+if (marked.length < 5) errors.push(`only ${marked.length} FAQ items`);
 faq.mainEntity.forEach((q, i) => {
   expect(`faq ${i + 1} question`, q.name, marked[i].q);
   expect(`faq ${i + 1} answer`, q.acceptedAnswer.text, marked[i].a);

@@ -1,14 +1,14 @@
 /* Reviews tab state shots for the contact sheet, against the local stub
    (scripts/lib/reviews-stub.mjs, fictional fixtures, never app.guest-ly.com).
    Builds the page with REVIEWS_ENABLED on into a temp folder, serves it and
-   shoots, night and day, EN and ES, 390x844 (DPR 3, touch) and 1440x900:
+   shoots, EN and ES, 390x844 (DPR 3, touch) and 1440x900:
    - reviews-filled-first: the section's first screen (6 reviews, 12 counted,
      a 2-star review, a 60-character name, a 385-character text, no month);
    - reviews-filled-full: the whole section (nav hidden for this shot only);
    - reviews-one: a single review (no "most recent" note);
    - reviews-nav: the nav row at 1440 with the reviews shown (the same row
      as with the switch off: the item is in the phone menu only), or the
-     open menu at 390 with "Reviews" / "Reseñas" last;
+     open menu at 390 with "Reviews" / "Reseñas";
    - reviews-deeplink: the first screen after opening /#reviews (review
      round 1: the section goes in and the page scrolls to it);
    - reviews-none: zero reviews (the FAQ runs straight into the final call
@@ -38,18 +38,15 @@ const VPS = [
   { tag: '1440', width: 1440, height: 900 },
 ];
 
-async function page(vp, theme, lang, mode, path = '/') {
+async function page(vp, lang, mode, path = '/') {
   stub.reset();
   stub.state.mode = mode;
   const { tag, width, height, ...rest } = vp;
-  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: theme === 'day' ? 'light' : 'dark', reducedMotion: 'reduce', ...rest });
+  const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...rest });
   const p = await ctx.newPage();
   const errors = [];
   p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await p.addInitScript(([t, l]) => {
-    localStorage.setItem('gl-theme', t);
-    localStorage.setItem('guestly-lang', l);
-  }, [theme, lang]);
+  await p.addInitScript((l) => localStorage.setItem('guestly-lang', l), lang);
   await p.goto(site.url + path, { waitUntil: 'networkidle' });
   await p.evaluate(() => document.fonts.ready);
   return { ctx, p, errors, tag };
@@ -63,57 +60,55 @@ async function shot(p, name, errors, fn) {
 }
 
 for (const vp of VPS) {
-  for (const theme of ['night', 'day']) {
-    for (const lang of ['en', 'es']) {
-      const suffix = `${lang}-${theme}-${vp.tag}`;
-      {
-        const { ctx, p, errors } = await page(vp, theme, lang, 'open');
-        await p.waitForSelector('#reviews', { timeout: 8000 });
-        await p.evaluate(() => {
-          const el = document.querySelector('#reviews');
-          window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 70);
-        });
+  for (const lang of ['en', 'es']) {
+    const suffix = `${lang}-${vp.tag}`;
+    {
+      const { ctx, p, errors } = await page(vp, lang, 'open');
+      await p.waitForSelector('#reviews', { timeout: 8000 });
+      await p.evaluate(() => {
+        const el = document.querySelector('#reviews');
+        window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 70);
+      });
+      await p.waitForTimeout(300);
+      await shot(p, `reviews-filled-first-${suffix}`, errors, (path) => p.screenshot({ path }));
+      await p.addStyleTag({ content: '.nav,.skip-link{visibility:hidden!important}' });
+      await shot(p, `reviews-filled-full-${suffix}`, errors, (path) => p.locator('#reviews').screenshot({ path }));
+      await p.addStyleTag({ content: '.nav{visibility:visible!important}' });
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.waitForTimeout(200);
+      if (vp.width >= 1200) {
+        await shot(p, `reviews-nav-${suffix}`, errors, (path) => p.screenshot({ path, clip: { x: 0, y: 0, width: vp.width, height: 90 } }));
+      } else {
+        await p.locator('.nav__burger').click();
         await p.waitForTimeout(300);
-        await shot(p, `reviews-filled-first-${suffix}`, errors, (path) => p.screenshot({ path }));
-        await p.addStyleTag({ content: '.nav,.skip-link{visibility:hidden!important}' });
-        await shot(p, `reviews-filled-full-${suffix}`, errors, (path) => p.locator('#reviews').screenshot({ path }));
-        await p.addStyleTag({ content: '.nav{visibility:visible!important}' });
-        await p.evaluate(() => window.scrollTo(0, 0));
-        await p.waitForTimeout(200);
-        if (vp.width >= 1200) {
-          await shot(p, `reviews-nav-${suffix}`, errors, (path) => p.screenshot({ path, clip: { x: 0, y: 0, width: vp.width, height: 90 } }));
-        } else {
-          await p.locator('.nav__burger').click();
-          await p.waitForTimeout(300);
-          await shot(p, `reviews-nav-${suffix}`, errors, (path) => p.screenshot({ path }));
-        }
-        await ctx.close();
+        await shot(p, `reviews-nav-${suffix}`, errors, (path) => p.screenshot({ path }));
       }
-      {
-        const { ctx, p, errors } = await page(vp, theme, lang, 'open', '/#reviews');
-        await p.waitForSelector('#reviews', { timeout: 8000 });
-        await p.waitForTimeout(600);
-        await shot(p, `reviews-deeplink-${suffix}`, errors, (path) => p.screenshot({ path }));
-        await ctx.close();
-      }
-      {
-        const { ctx, p, errors } = await page(vp, theme, lang, 'one');
-        await p.waitForSelector('#reviews', { timeout: 8000 });
-        await p.addStyleTag({ content: '.nav,.skip-link{visibility:hidden!important}' });
-        await shot(p, `reviews-one-${suffix}`, errors, (path) => p.locator('#reviews').screenshot({ path }));
-        await ctx.close();
-      }
-      {
-        const { ctx, p, errors } = await page(vp, theme, lang, 'zero');
-        await p.waitForTimeout(2000);
-        await p.evaluate(() => {
-          const el = document.querySelector('[data-sec="final"]');
-          window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - innerHeight / 2);
-        });
-        await p.waitForTimeout(300);
-        await shot(p, `reviews-none-${suffix}`, errors, (path) => p.screenshot({ path }));
-        await ctx.close();
-      }
+      await ctx.close();
+    }
+    {
+      const { ctx, p, errors } = await page(vp, lang, 'open', '/#reviews');
+      await p.waitForSelector('#reviews', { timeout: 8000 });
+      await p.waitForTimeout(600);
+      await shot(p, `reviews-deeplink-${suffix}`, errors, (path) => p.screenshot({ path }));
+      await ctx.close();
+    }
+    {
+      const { ctx, p, errors } = await page(vp, lang, 'one');
+      await p.waitForSelector('#reviews', { timeout: 8000 });
+      await p.addStyleTag({ content: '.nav,.skip-link{visibility:hidden!important}' });
+      await shot(p, `reviews-one-${suffix}`, errors, (path) => p.locator('#reviews').screenshot({ path }));
+      await ctx.close();
+    }
+    {
+      const { ctx, p, errors } = await page(vp, lang, 'zero');
+      await p.waitForTimeout(2000);
+      await p.evaluate(() => {
+        const el = document.querySelector('[data-sec="final"]');
+        window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - innerHeight / 2);
+      });
+      await p.waitForTimeout(300);
+      await shot(p, `reviews-none-${suffix}`, errors, (path) => p.screenshot({ path }));
+      await ctx.close();
     }
   }
 }

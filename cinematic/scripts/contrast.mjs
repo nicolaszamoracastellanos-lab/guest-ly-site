@@ -1,108 +1,70 @@
-/* WCAG contrast verification for the semantic theme tokens (Part 2 VERIFY).
-   Resolves the real computed values in the browser, alpha-composites
-   translucent tokens over their actual backdrops, and computes contrast
-   ratios. Exits 1 if any text pair is below AA (4.5:1). */
+/* WCAG AA contrast of every word on the built pages, as painted: each text
+   node's color against the nearest solid background behind it, EN and ES,
+   390 and 1440, with every question open and the order form up. 4.5:1, or
+   3:1 for large text (24px, or 18.66px bold).
+   Usage: node scripts/contrast.mjs [baseUrl]   (default http://localhost:5199) */
 
 import { chromium } from 'playwright';
 
-const baseUrl = process.argv[2] || 'http://localhost:5199';
-
-function parseColor(str) {
-  /* rgb(a)() with 0-255 channels, or color(srgb ...) with 0-1 channels. */
-  let m = str.match(/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?\)/);
-  if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
-  m = str.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/);
-  if (m) return { r: +m[1] * 255, g: +m[2] * 255, b: +m[3] * 255, a: m[4] === undefined ? 1 : +m[4] };
-  throw new Error(`unparseable color: ${str}`);
-}
-
-function over(fg, bg) {
-  const a = fg.a + bg.a * (1 - fg.a);
-  return {
-    r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
-    g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
-    b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
-    a,
-  };
-}
-
-function luminance({ r, g, b }) {
-  const lin = (c) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
-function ratio(fg, bg) {
-  const l1 = luminance(fg);
-  const l2 = luminance(bg);
-  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-}
-
+const base = process.argv[2] || 'http://localhost:5199';
 const browser = await chromium.launch();
-let failed = false;
+const bad = new Set();
+let count = 0;
 
-for (const theme of ['night', 'day']) {
-  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
-  await page.addInitScript((t) => {
-    try {
-      localStorage.setItem('gl-theme', t);
-    } catch {}
-  }, theme);
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
-
-  const tokens = await page.evaluate(() => {
-    /* One fresh probe per token: reusing a single element returned stale
-       computed values between same-frame reads in headless Chromium. */
-    const read = (name) => {
-      const probe = document.createElement('div');
-      probe.style.color = `var(${name})`;
-      document.body.appendChild(probe);
-      const css = getComputedStyle(probe).color;
-      probe.remove();
-      return css;
-    };
-    const names = [
-      '--bg', '--surface', '--text', '--text-muted', '--text-faint',
-      '--accent', '--accent-text', '--accent-text-strong', '--accent-ink',
-      '--glass-bg',
-    ];
-    const out = {};
-    for (const n of names) out[n] = read(n);
-    return out;
-  });
-
-  const c = Object.fromEntries(Object.entries(tokens).map(([k, v]) => [k, parseColor(v)]));
-  const bg = c['--bg'];
-  const glass = over(c['--glass-bg'], bg);
-
-  /* Text pairs that must clear AA 4.5:1 on their real backdrops. */
-  const pairs = [
-    ['text on bg', c['--text'], bg],
-    ['text on glass', c['--text'], glass],
-    ['text-muted on bg', over(c['--text-muted'], bg), bg],
-    ['text-muted on glass', over(c['--text-muted'], glass), glass],
-    ['text-faint on bg', over(c['--text-faint'], bg), bg],
-    ['text-faint on glass', over(c['--text-faint'], glass), glass],
-    ['accent-text on bg', c['--accent-text'], bg],
-    ['accent-text on glass', c['--accent-text'], glass],
-    ['accent-text on surface', c['--accent-text'], c['--surface']],
-    ['accent-text-strong on bg', c['--accent-text-strong'], bg],
-    ['accent-text-strong on glass', c['--accent-text-strong'], glass],
-    ['accent-ink on accent', c['--accent-ink'], c['--accent']],
-  ];
-
-  console.log(`\n[${theme}]`);
-  for (const [label, fg, backdrop] of pairs) {
-    const r = ratio(fg, backdrop);
-    const ok = r >= 4.5;
-    if (!ok) failed = true;
-    console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${r.toFixed(2)}:1  ${label}`);
+function audit() {
+  const parse = (s) => {
+    const [r, g, b, a = 1] = s.match(/[\d.]+/g).map(Number);
+    return { r, g, b, a };
+  };
+  const lum = ({ r, g, b }) => {
+    const [x, y, z] = [r, g, b].map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+  };
+  const out = [];
+  let n = 0;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const el = walker.currentNode.parentElement;
+    if (!walker.currentNode.textContent.trim() || !el.getClientRects().length || el.closest('script, style, .visually-hidden')) continue;
+    const cs = getComputedStyle(el);
+    let up = el;
+    while (up && parse(getComputedStyle(up).backgroundColor).a < 1) up = up.parentElement;
+    const svg = el.closest('svg');
+    const [a, b] = [lum(parse(svg ? cs.fill : cs.color)), lum(svg ? { r: 255, g: 255, b: 255 } : parse(getComputedStyle(up ?? document.body).backgroundColor))].sort((x, y) => y - x);
+    const ratio = (a + 0.05) / (b + 0.05);
+    const px = parseFloat(cs.fontSize);
+    n += 1;
+    if (ratio < (px >= 24 || (px >= 18.66 && cs.fontWeight >= 700) ? 3 : 4.5)) out.push(`${ratio.toFixed(2)}:1 "${walker.currentNode.textContent.trim().slice(0, 40)}" (${el.className || el.tagName})`);
   }
-  await ctx.close();
+  return { out, n };
 }
 
+for (const lang of ['en', 'es'])
+  for (const width of [390, 1440])
+    for (const path of ['/', '/privacy/']) {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      const page = await ctx.newPage();
+      await page.addInitScript((l) => localStorage.setItem('guestly-lang', l), lang);
+      await page.goto(base + path, { waitUntil: 'networkidle' });
+      const look = async () => {
+        const r = await page.evaluate(audit);
+        count += r.n;
+        for (const p of r.out) bad.add(`${path} ${p}`);
+      };
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      await look();
+      if (path === '/') {
+        for (const id of ['rsvp', 'coordinator', 'seating', 'budget', 'door']) {
+          await page.locator(`#tab-${id}`).click();
+          await look();
+        }
+        await page.locator('[data-track="plan-essentials-start"]').click();
+        await page.locator('.wiz button[type="submit"]').click();
+        await look();
+      }
+      await ctx.close();
+    }
 await browser.close();
-process.exit(failed ? 1 : 0);
+for (const p of bad) console.error(`contrast: ${p}`);
+console.log(bad.size ? `contrast FAILED: ${bad.size} of ${count} texts` : `contrast clean: ${count} texts at AA`);
+process.exit(bad.size ? 1 : 0);

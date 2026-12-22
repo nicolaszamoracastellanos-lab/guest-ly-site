@@ -137,7 +137,7 @@ for (const kind of KINDS) {
     check(JSON.stringify(heads) === JSON.stringify(t.heads.map(norm)), `${tag}: headings after hydration ${JSON.stringify(heads)}`);
     check((await page.title()) === `${t.title}: Guest-ly`, `${tag}: title "${await page.title()}"`);
     if (!stored) {
-      await page.locator('.legal-page__toggles .lang-toggle button', { hasText: 'ES' }).click();
+      await page.locator('.lang-switch').click();
       const es = texts('es', kind);
       check(norm(await page.locator('h1').innerText()) === es.title, `${tag}: h1 after the ES toggle`);
       const paras = (await page.locator('.legal-page__section p').allInnerTexts()).map(norm);

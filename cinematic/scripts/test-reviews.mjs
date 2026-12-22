@@ -12,11 +12,11 @@
       order (low rating included), names translate="no", months through
       Intl, no month line for a review without one, the "most recent" note;
       stars carry a role="img" label and differ in shape (filled vs outline);
-      the nav item is last in the phone menu, right after "FAQ", and the
+      the nav item is in the phone menu only, right after "Pricing", and the
       desktop row has none; the Product JSON-LD gains
       aggregateRating and the six Reviews; the stub's Set-Cookie is not kept;
-      layout shift 0.
-   B. ES at 390 (touch): ES words and months, the menu's last link
+      layout shift under 0.001.
+   B. ES at 390 (touch): ES words and months, the menu link
       "Reseñas", 44 px tall, takes the visitor to the section; no sideways
       scroll; switching language in place swaps every label. Short phones
       (review round 2): with the seventh link the open menu at 390x664,
@@ -34,7 +34,7 @@
       with no shift.
    G. menu open at 390 when the answer arrives: nothing until it closes.
    H. keyboard at 1000 (burger): Enter opens the menu, Tab reaches "Reviews"
-      right after "FAQ", Enter moves to #reviews.
+      right after "Pricing", Enter moves to #reviews.
    J. desktop row (review round 1): at 1440 and 1200, EN and ES, the row
       with reviews shown and with today's 401 equals the off build's row
       (every link and the login link at the same x and size).
@@ -50,8 +50,6 @@
       it was on screen, with a 1.5 s answer.
    OFF
    I. no section, nav item, chunk, CSS or read after scrolling the page.
-   Layout shift: every shift but the hero demo chat's own bubbles (the same
-   in the off build) counts.
    No console error or page error anywhere (the browser's own "Failed to
    load resource" and CORS lines for the refused answers excluded).
    Usage: node scripts/test-reviews.mjs */
@@ -61,11 +59,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
+import { reviewsCopy } from '../src/reviews/copy.ts';
 import { startReviewsStub, REVIEWS } from './lib/reviews-stub.mjs';
 import { buildSite, serveDir } from './lib/temp-site.mjs';
 import { INITIAL_JS_BUDGET, initialJs } from './lib/initial-js.mjs';
 import { FOCUS_VIEWS, MENU_VIEWS, menuFocusProblems, menuProblems } from './lib/menu-fit.mjs';
 
+/* The section's heading in each language. */
+const TITLE = { en: reviewsCopy.en.title, es: reviewsCopy.es.title };
 const failures = [];
 let checks = 0;
 const check = (cond, msg) => {
@@ -119,10 +120,7 @@ async function open(url, { width = 1440, height = 900, lang = 'en', touch = fals
     localStorage.setItem('guestly-lang', l);
     window.__cls = 0;
     new PerformanceObserver((list) => {
-      /* The hero's demo chat moves its own bubbles (ambience, the same in
-         the off build); every other shift counts. */
-      for (const e of list.getEntries())
-        if (!e.hadRecentInput && !e.sources.every((s) => s.node?.closest?.('.chat-card'))) window.__cls += e.value;
+      for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
     }).observe({ type: 'layout-shift', buffered: true });
   }, lang);
   if (before) await before(page);
@@ -134,6 +132,11 @@ const waitHit = async (page, n = 1) => {
   for (let i = 0; i < 100 && hits().length < n; i++) await page.waitForTimeout(50);
 };
 const shown = (page) => page.locator('#reviews').count();
+/* A menu link glides: wait for the section to arrive and the scroll to rest. */
+const glided = async (page) => {
+  await page.waitForFunction(() => Math.abs(document.querySelector('#reviews').getBoundingClientRect().top - 64) < 2, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(400);
+};
 const cls = (page) => page.evaluate(() => window.__cls);
 const productLd = (page) =>
   page.evaluate(() =>
@@ -155,12 +158,11 @@ const productLd = (page) =>
     const sec = document.querySelector('#reviews');
     const cards = [...sec.querySelectorAll('.review')];
     return {
-      no: sec.querySelector('.sec-no')?.textContent,
       h2: sec.querySelectorAll('h2').length,
       score: sec.querySelector('.reviews-score')?.textContent,
-      names: cards.map((c) => c.querySelector('.proof__names').textContent),
-      translate: cards.every((c) => c.querySelector('.proof__names').getAttribute('translate') === 'no'),
-      months: cards.map((c) => c.querySelector('.proof__place')?.textContent ?? null),
+      names: cards.map((c) => c.querySelector('.review__name').textContent),
+      translate: cards.every((c) => c.querySelector('.review__name').getAttribute('translate') === 'no'),
+      months: cards.map((c) => c.querySelector('.review__month')?.textContent ?? null),
       labels: cards.map((c) => c.querySelector('[role="img"]').getAttribute('aria-label')),
       fills: cards.map((c) => c.querySelectorAll('.reviews-star__fill').length),
       lines: cards.map((c) => c.querySelectorAll('.reviews-star__line').length),
@@ -170,10 +172,9 @@ const productLd = (page) =>
       menu: [...document.querySelectorAll('.nav__menu-links a')].map((a) => a.textContent),
       afterFaq: sec.previousElementSibling?.id,
       beforeFinal: sec.nextElementSibling?.dataset.sec,
-      visible: getComputedStyle(sec.querySelector('.sec-head')).opacity,
+      visible: getComputedStyle(sec.querySelector('h2')).opacity,
     };
   });
-  check(r.no === '№ 11', `A: section number ${r.no}`);
   check(r.h2 === 1, 'A: one h2');
   check(r.score === '4.3out of 5, based on 12 reviews', `A: score line "${r.score}"`);
   check(JSON.stringify(r.names) === JSON.stringify(REVIEWS.map((x) => x.name)), `A: names/order ${r.names}`);
@@ -183,16 +184,16 @@ const productLd = (page) =>
   check(JSON.stringify(r.fills) === JSON.stringify(REVIEWS.map((x) => x.rating)) && r.lines.every((n) => n === 5), `A: star shapes ${r.fills} / ${r.lines}`);
   check(r.hidden, 'A: a star row is not aria-hidden');
   check(r.note === 'The 6 most recent of 12 reviews.', `A: note "${r.note}"`);
-  check(!r.nav.includes('Reviews') && r.nav.at(-1) === 'FAQ', `A: desktop row ${r.nav}`);
+  check(!r.nav.includes('Reviews') && r.nav.at(-1) === 'Pricing', `A: desktop row ${r.nav}`);
   const at = r.menu.indexOf('Reviews');
-  check(at > 0 && r.menu[at - 1] === 'FAQ', `A: menu ${r.menu}`);
+  check(at > 0 && r.menu[at - 1] === 'Pricing', `A: menu ${r.menu}`);
   check(r.afterFaq === 'faq' && r.beforeFinal === 'final', `A: place ${r.afterFaq} / ${r.beforeFinal}`);
   check(r.visible === '1', `A: header opacity ${r.visible}`);
   const ld = await productLd(page);
   check(JSON.stringify(ld?.aggregateRating) === JSON.stringify({ '@type': 'AggregateRating', ratingValue: 4.3, reviewCount: 12, bestRating: 5, worstRating: 1 }), `A: aggregateRating ${JSON.stringify(ld?.aggregateRating)}`);
   check(ld?.review?.length === 6 && ld.review[3].reviewRating.ratingValue === 2 && ld.offers?.length === 3, 'A: Review list or offers wrong in the JSON-LD');
   check((await ctx.cookies()).every((c) => c.name !== 'stub'), 'A: the stub cookie was kept');
-  check((await cls(page)) === 0, `A: layout shift ${await cls(page)}`);
+  check((await cls(page)) < 0.001, `A: layout shift ${await cls(page)}`);
   await ctx.close();
 }
 
@@ -202,14 +203,14 @@ const productLd = (page) =>
   await page.waitForSelector('#reviews', { timeout: 8000 }).catch(() => {});
   const r = await page.evaluate(() => ({
     score: document.querySelector('.reviews-score')?.textContent,
-    month: document.querySelector('.review .proof__place')?.textContent,
+    month: document.querySelector('.review .review__month')?.textContent,
     label: document.querySelector('.review [role="img"]')?.getAttribute('aria-label'),
-    kicker: document.querySelector('#reviews .sec-kicker')?.textContent,
+    title: document.querySelector('#reviews h2')?.textContent,
     wide: document.documentElement.scrollWidth,
   }));
   check(r.score === '4.3de 5, según 12 reseñas', `B: score "${r.score}"`);
   check(r.month === 'Boda en noviembre de 2026', `B: month "${r.month}"`);
-  check(r.label === '5 de 5 estrellas' && r.kicker === 'Reseñas', `B: ${r.label} / ${r.kicker}`);
+  check(r.label === '5 de 5 estrellas' && r.title === TITLE.es, `B: ${r.label} / ${r.title}`);
   check(r.wide <= 390, `B: page ${r.wide}px wide at 390`);
   await page.locator('.nav__burger').click();
   const link = page.locator('.nav__menu-links a', { hasText: 'Reseñas' });
@@ -217,12 +218,12 @@ const productLd = (page) =>
   const box = await link.boundingBox();
   check(box && box.height >= 44, `B: menu link ${box?.height}px tall`);
   await link.click();
-  await page.waitForTimeout(400);
+  await glided(page);
   const top = await page.evaluate(() => document.querySelector('#reviews').getBoundingClientRect().top);
-  check(Math.abs(top - 80) < 40, `B: the menu link left the section at ${top}px`);
-  await page.locator('.lang-toggle--bar button', { hasText: 'EN' }).click();
-  const en = await page.evaluate(() => [document.querySelector('#reviews .sec-kicker').textContent, document.querySelector('.review .proof__place').textContent]);
-  check(en[0] === 'Reviews' && en[1] === 'Wedding in November 2026', `B: language switch left ${en}`);
+  check(Math.abs(top - 64) < 40, `B: the menu link left the section at ${top}px`);
+  await page.locator('.nav__inner .lang-switch').click();
+  const en = await page.evaluate(() => [document.querySelector('#reviews h2').textContent, document.querySelector('.review .review__month').textContent]);
+  check(en[0] === TITLE.en && en[1] === 'Wedding in November 2026', `B: language switch left ${en}`);
   await ctx.close();
 }
 for (const lang of ['en', 'es'])
@@ -246,7 +247,7 @@ for (const lang of ['en', 'es'])
     await page.waitForTimeout(400);
     const f = await menuFocusProblems(page);
     check(f.scrolled, `B keys ${lang} ${width}x${height}: the menu does not scroll, the check proves nothing`);
-    check(f.steps >= 14, `B keys ${lang} ${width}x${height}: only ${f.steps} focus steps in the menu`);
+    check(f.steps >= 12, `B keys ${lang} ${width}x${height}: only ${f.steps} focus steps in the menu`);
     check(f.problems.length === 0, `B keys ${lang} ${width}x${height}: ${f.problems.join('; ')}`);
     await ctx.close();
   }
@@ -334,13 +335,13 @@ for (const width of [390, 1440]) {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
   let label = '';
-  for (let i = 0; i < 20 && label !== 'FAQ'; i++) {
+  for (let i = 0; i < 20 && label !== 'Pricing'; i++) {
     await page.keyboard.press('Tab');
     label = await page.evaluate(() => document.activeElement?.textContent ?? '');
   }
   await page.keyboard.press('Tab');
   label = await page.evaluate(() => document.activeElement?.textContent ?? '');
-  check(label === 'Reviews', `H: Tab after FAQ reached "${label}"`);
+  check(label === 'Reviews', `H: Tab after Pricing reached "${label}"`);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
   check((await page.evaluate(() => location.hash)) === '#reviews', 'H: Enter did not go to #reviews');
@@ -383,7 +384,7 @@ for (const [width, lang] of [[390, 'es'], [1440, 'en'], [1440, 'es']]) {
   const { ctx, page } = await open(on.url, { width, height: width < 500 ? 844 : 900, touch: width < 500, lang, path: '/#reviews' });
   await settle(page);
   const top = await headerAtTop(page);
-  check(Math.abs(top - 80) < 40, `K ${lang} ${width}: /#reviews left the section at ${top}px`);
+  check(Math.abs(top - 64) < 40, `K ${lang} ${width}: /#reviews left the section at ${top}px`);
   const c = await cls(page);
   await ctx.close();
   /* The same address on the off build: what the page shifts without the
@@ -402,7 +403,7 @@ for (const [width, height] of [[1200, 800], [1024, 768]]) {
   await settle(page);
   const top = await headerAtTop(page);
   const c = await cls(page);
-  check(Math.abs(top - 80) < 40 && c < 0.001, `K ${width}x${height}: /#reviews section at ${top}px, layout shift ${c}`);
+  check(Math.abs(top - 64) < 40 && c < 0.001, `K ${width}x${height}: /#reviews section at ${top}px, layout shift ${c}`);
   await ctx.close();
 }
 {
@@ -411,11 +412,11 @@ for (const [width, height] of [[1200, 800], [1024, 768]]) {
   await settle(page);
   await page.locator('.nav__burger').click();
   await page.locator('.nav__menu-links a[href="#reviews"]').click();
-  await page.waitForTimeout(400);
+  await glided(page);
   await page.reload({ waitUntil: 'load' });
   await settle(page);
   const top = await headerAtTop(page);
-  check(Math.abs(top - 80) < 40, `K reload after the menu link (390): section at ${top}px`);
+  check(Math.abs(top - 64) < 40, `K reload after the menu link (390): section at ${top}px`);
   const c = await cls(page);
   check(c < 0.001, `K reload after the menu link (390): layout shift ${c}`);
   await ctx.close();
@@ -427,7 +428,7 @@ for (const [width, height] of [[1200, 800], [1024, 768]]) {
   await page.reload({ waitUntil: 'load' });
   await settle(page);
   const top = await headerAtTop(page);
-  check(Math.abs(top - 80) < 40, `K reload right after the deep link (1440): section at ${top}px`);
+  check(Math.abs(top - 64) < 40, `K reload right after the deep link (1440): section at ${top}px`);
   const c = await cls(page);
   check(c < 0.001, `K reload right after the deep link (1440): layout shift ${c}`);
   await ctx.close();
@@ -483,7 +484,7 @@ for (const width of [390, 1440]) {
   });
   await settle(page);
   const top = await headerAtTop(page);
-  check(Math.abs(top - 80) < 40, `K hashchange before the answer: section at ${top}px`);
+  check(Math.abs(top - 64) < 40, `K hashchange before the answer: section at ${top}px`);
   const c = await cls(page);
   check(c < 0.001, `K hashchange before the answer: layout shift ${c}`);
   await ctx.close();

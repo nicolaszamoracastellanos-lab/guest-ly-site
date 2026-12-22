@@ -122,7 +122,6 @@ for (const [name, dict] of [['reviewsCopy', reviewsCopy], ['reviewsNavCopy', rev
   }
 }
 eq('nav labels', [reviewsNavCopy.en.label, reviewsNavCopy.es.label], ['Reviews', 'Reseñas']);
-eq('section follows the FAQ', [reviewsCopy.en.no, reviewsCopy.en.noAfterGuides], ['№ 11', '№ 12']);
 
 /* 5. Switch. */
 eq('REVIEWS_ENABLED ships true', REVIEWS_ENABLED, true);

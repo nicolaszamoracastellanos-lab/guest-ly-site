@@ -50,7 +50,7 @@
       kept, the retry sends; 409: the side panel becomes the calm message
       and the cards cannot be picked. 503 and 409 leave focus inside the
       form. Catalogue closed, unavailable, 429 or 500 while the section is
-      below the viewport: no section and the FAQ is № 10 again; while it is
+      below the viewport: no section; while it is
       in view (?guide=all, or a slow answer after a scroll into the skeleton
       or past the section): the section stays with the "not available"
       line, layout shift under 0.02; the box fits the line at once for
@@ -67,11 +67,10 @@
    L. privacy page shows the demo-call and guides paragraphs (EN, ES).
    M. 390 phone: no sideways scroll, 44 px targets in the dialog and form.
    OFF
-   W. "Questions before you pay?" in the order wizard's confirmation opens
-      the booking dialog above the wizard: the summary and the Pay step stay
-      underneath, the page stays locked, Escape closes only the dialog and
+   W. "Questions before you pay?" in the order form's second view opens
+      the booking dialog above the form: the Pay link stays underneath, the page stays locked, Escape closes only the dialog and
       focus returns to the button; the order notification is answered
-      locally (never formsubmit.co).
+      locally (never formsubmit.co) and Stripe never loads.
    O. no crypto.randomUUID (Safari before 15.4): the dialog opens and books
       with a valid key, the page stays up.
    N. no booking button, no guides section, no dialog on ?book=demo, no
@@ -140,7 +139,9 @@ const parsed = (label) => {
   for (const h of S.hits.filter((x) => x.path === '/api/site/t')) {
     const b = JSON.parse(h.body);
     const { rows, dropped } = parseBeacon(b, { visitorDay: '0'.repeat(32), day: '2026-11-05' });
-    check(dropped === 0 && rows.length === b.events.length, `${label}: portal parser kept ${rows.length} of ${b.events.length} events`);
+    /* 'proof' and 'planners' are new sections: see PORTAL_LACKS in test-beacon.mjs. */
+    const lost = b.events.filter((e) => ['proof', 'planners'].includes(e.s)).length;
+    check(dropped === lost && rows.length === b.events.length - lost, `${label}: portal parser kept ${rows.length} of ${b.events.length} events`);
   }
 };
 
@@ -604,7 +605,6 @@ const pressGuide = (page) => page.locator('.guides__submit').click();
 }
 
 /* ---------- I: catalogue not open: nothing is added ---------- */
-const faqNo = (page) => page.evaluate(() => document.querySelector('#faq')?.innerText.match(/№ \d+/)?.[0]);
 /* Layout shifts not caused by input, summed from the moment this runs. */
 const watchShifts = (page) =>
   page.evaluate(() => {
@@ -622,6 +622,8 @@ const clsFromStart = (page) =>
     }).observe({ type: 'layout-shift', buffered: true });
   });
 const faqTop = (page) => page.evaluate(() => Math.round(document.getElementById('faq').getBoundingClientRect().top));
+/* The bar's height: where a section named in the address comes to rest. */
+const NAV = 64;
 const slowly = (ms) => new Promise((r) => setTimeout(r, ms));
 const scrollThrough = (page) =>
   page.evaluate(async () => {
@@ -645,7 +647,6 @@ for (const catalogue of ['closed', 'unavailable', 'limited', 'error']) {
     const tag = `catalogue ${catalogue} ${width}`;
     check((await page.locator('#guides, form.guides, .guides-slot, .guides-done').count()) === 0, `I: ${tag}: guides markup in the page`);
     check((await page.getByText(/not available right now|no están disponibles/).count()) === 0, `I: ${tag}: a "not available" line in the page`);
-    check((await faqNo(page)) === '№ 10', `I: ${tag}: the FAQ number is ${await faqNo(page)}`);
     check(apiHits(mark).filter((h) => h.path === '/api/public/guides').length === 1 && guideBodies(mark).length === 0, `I: ${tag}: requests`);
     check((await shifts(page)) < 0.02, `I: ${tag}: layout shift ${(await shifts(page)).toFixed(3)}`);
     await done(t, `I ${tag}`);
@@ -664,7 +665,6 @@ for (const width of [390, 1440]) {
   check((await page.evaluate(() => scrollY)) === 0, `I: ?guide=all closed ${width}: the page scrolled`);
   check(!page.url().includes('guide='), `I: ?guide=all closed ${width}: left in the URL`);
   check((await shifts(page)) < 0.02, `I: ?guide=all closed ${width}: layout shift ${(await shifts(page)).toFixed(3)}`);
-  check((await faqNo(page)) === '№ 10', `I: ?guide=all closed ${width}: FAQ number ${await faqNo(page)}`);
   await done(t, `I ?guide=all closed ${width}`);
 }
 for (const width of [390, 1440]) {
@@ -686,7 +686,7 @@ for (const width of [390, 1440]) {
   S.holdCatalogue = null;
   await page.waitForTimeout(900);
   check((await page.locator('#guides').count()) === 0, `I: slow open ${width}: the section went in while the FAQ was on screen`);
-  check(Math.abs((await faqTop(page)) - 80) <= 2 || (await faqTop(page)) <= 82, `I: slow open ${width}: the FAQ moved to ${await faqTop(page)}`);
+  check((await faqTop(page)) <= NAV + 2, `I: slow open ${width}: the FAQ moved to ${await faqTop(page)}`);
   await page.evaluate(() => window.scrollBy({ top: 900, behavior: 'instant' }));
   const item = async () => page.evaluate(() => Math.round(document.querySelector('.faq-human').getBoundingClientRect().top));
   const before = await item();
@@ -695,7 +695,6 @@ for (const width of [390, 1440]) {
   check((await page.locator('#guides').count()) === 1, `I: slow open ${width}: the section did not go in after the visitor scrolled on`);
   check(Math.abs((await item()) - before) <= 1, `I: slow open ${width}: what the visitor reads moved ${before} to ${await item()}`);
   check((await shifts(page)) < 0.02, `I: slow open ${width}: layout shift ${(await shifts(page)).toFixed(3)} (budget 0.02)`);
-  check((await faqNo(page)) === '№ 11', `I: slow open ${width}: FAQ number ${await faqNo(page)}`);
   await done(t, `I slow open ${width}`);
 }
 for (const width of [390, 1440]) {
@@ -726,7 +725,7 @@ for (const width of [360, 390, 640]) {
   S.holdCatalogue = null;
   const cls = await shifts(page);
   check(cls < 0.02, `I: /#faq ${width}: layout shift ${cls.toFixed(3)} (budget 0.02)`);
-  check(Math.abs((await faqTop(page)) - 80) <= 2, `I: /#faq ${width}: the FAQ is at ${await faqTop(page)}, not 80`);
+  check(Math.abs((await faqTop(page)) - NAV) <= 2, `I: /#faq ${width}: the FAQ is at ${await faqTop(page)}, not ${NAV}`);
   await done(t, `I /#faq ${width}`);
 }
 for (const guide of ['sent', 'closed']) {
@@ -742,8 +741,10 @@ for (const guide of ['sent', 'closed']) {
   await page.locator('.guides-place').nth(2).click();
   await page.getByLabel('Your email').fill('ana@example.com');
   await page.evaluate(() => {
+    /* Just above the price bar, which covers the screen's last 67 px. */
     const r = document.querySelector('.guides__submit').getBoundingClientRect();
-    window.scrollBy({ top: r.bottom - innerHeight + 10, behavior: 'instant' });
+    const bar = document.querySelector('.phone-bar')?.getBoundingClientRect().height ?? 0;
+    window.scrollBy({ top: r.bottom - innerHeight + bar + 10, behavior: 'instant' });
   });
   await page.waitForTimeout(200);
   let release = () => {};
@@ -826,7 +827,7 @@ for (const lang of ['en', 'es']) {
   const want = lang === 'es' ? ['Llamadas de demo', 'Guías de destino'] : ['Demo calls', 'Destination guides'];
   check(want.every((h) => heads.includes(h)), `L ${lang}: privacy headings ${JSON.stringify(heads)}`);
   const updated = await page.locator('.legal-page__updated').innerText();
-  check(updated === (lang === 'es' ? 'Última actualización: noviembre de 2026' : 'Last updated: November 2026'), `L ${lang}: privacy date "${updated}"`);
+  check(updated === (lang === 'es' ? 'Última actualización: diciembre de 2026' : 'Last updated: December 2026'), `L ${lang}: privacy date "${updated}"`);
   await done(t, `L ${lang}`);
 }
 
@@ -867,7 +868,7 @@ for (const lang of ['en', 'es']) {
   await done(t, 'M');
 }
 
-/* ---------- W: booking from the order wizard's confirmation ---------- */
+/* ---------- W: booking from the order form's second view ---------- */
 {
   reset();
   const t = await context();
@@ -878,18 +879,21 @@ for (const lang of ['en', 'es']) {
     orders.push(route.request().url());
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":"true"}' });
   });
+  /* A 204 from Stripe keeps the page, as when a couple comes back. */
+  const stripe = [];
+  await t.ctx.route('https://buy.stripe.com/**', (route) => {
+    stripe.push(route.request().url());
+    return route.fulfill({ status: 204 });
+  });
   await page.goto(on.url, { waitUntil: 'networkidle' });
-  await page.locator('[data-track="hero-start"]').click();
-  await page.locator('.wiz-range').first().click();
-  await page.locator('.wiz input[type="date"]').fill('2027-05-15');
-  await page.locator('.wiz__body label input:not([type])').first().fill('La Paz');
-  await page.locator('.wiz__continue').click();
-  await page.locator('.wiz button.btn--gold').click();
+  await page.locator('[data-track="plan-signature-start"]').click();
   await page.locator('.wiz input[autocomplete="name"]').fill('Ana Pérez');
   await page.locator('.wiz input[type="email"]').fill('ana@example.com');
   await page.locator('.wiz button[type="submit"]').click();
   await page.locator('.wiz-pay').waitFor();
+  await page.waitForTimeout(400);
   check(orders.length === 1, `W: order notifications ${orders.length}`);
+  check(stripe.length === 1, `W: Stripe opened ${stripe.length} times`);
   await page.locator('.book-line--wizard [data-book]').click();
   await page.locator('.book').waitFor();
   check((await page.locator('.wiz-pay').count()) === 1, 'W: the wizard and its Pay step closed under the booking dialog');

@@ -1,184 +1,47 @@
-/* Guest-ly design tokens: single source of truth for the cinematic experience.
-   Two layers:
-   1. Raw palette constants at :root. These are the ONLY place raw brand
-      colors may appear. Components never reference them directly.
-   2. Semantic tokens per theme scope ([data-theme="night"] / [data-theme="day"]).
-      Components use semantic tokens only. Night reproduces the pre-wave-5
-      look exactly (regression guard); day is the wave 5 addition. */
+/* Design tokens for guest-ly.com, the portal's "guest lights" look: night
+   blue, ivory and gold, one fixed look with no day or night switch.
+   scripts/contrast.mjs checks the text pairs. */
 
 :root {
-  /* Raw palette (never referenced outside this file) */
-  --ink: #0d1117;
-  --ink-soft: #161b22;
-  --navy: #0d1b2a;
-  --ivory: #f7f3ec;
-  --ivory-warm: #fffdf9;
-  --ivory-day: #faf6f0;
-  --gold: #c9a96e;
-  --gold-bright: #e2c892;
-  --gold-brand: #b8965a;
-  --gold-deep: #8a6d3e;
-  --gold-text-day: #7a5f33;
-  --blush: #e8c9c4;
-  --sage: #79705f;
-  --online: #4ade80;
-
-  --glass-blur: 18px;
-
-  /* Type */
-  /* Faces in fonts.css (self-hosted, D4); the Fallback faces hold the
-     layout while they load. */
-  --font-display: 'Playfair Display', 'Playfair Display Fallback', serif;
-  --font-serif: 'EB Garamond', 'EB Garamond Fallback', serif;
-  --font-ui: 'Inter', 'Inter Fallback', system-ui, sans-serif;
-
-  --text-hero: clamp(3rem, 9vw, 8.5rem);
-  --text-h2: clamp(2rem, 5vw, 4.25rem);
-  --text-h3: clamp(1.25rem, 2.2vw, 1.75rem);
-  --text-body: clamp(1rem, 1.15vw, 1.125rem);
-  --text-label: 0.72rem;
-
-  /* Spacing & rhythm */
-  --space-1: 0.5rem;
-  --space-2: 1rem;
-  --space-3: 2rem;
-  --space-4: 4rem;
-  --space-5: 8rem;
-  --section-h: 100vh;
-
-  /* Motion */
-  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-slow: 1.2s;
-  --dur-med: 0.7s;
-  --dur-fast: 0.35s;
-
-  /* Elevation */
-  --radius-card: 20px;
-  --radius-pill: 999px;
-}
-
-/* ------------------------------------------------- night (default look) */
-[data-theme='night'] {
-  color-scheme: dark;
-
-  --bg: var(--ink);
-  --bg-grad: none;
-  --surface: var(--ink-soft);
-  --surface-raised: var(--ink-soft);
-
-  --text: var(--ivory);
-  --text-muted: color-mix(in srgb, var(--ivory) 68%, transparent);
-  /* 52% (was 46%): the pre-wave-5 faint tone missed WCAG AA on ink. */
-  --text-faint: color-mix(in srgb, var(--ivory) 52%, transparent);
-  --text-12: color-mix(in srgb, var(--ivory) 12%, transparent);
-
-  --border: rgba(201, 169, 110, 0.28);
-  --border-soft: color-mix(in srgb, var(--ivory) 12%, transparent);
-
-  --accent: var(--gold);
-  --accent-strong: var(--gold-bright);
-  --accent-deep: var(--gold-deep);
-  --accent-text: var(--gold);
-  --accent-text-strong: var(--gold-bright);
-  --accent-ink: var(--ink);
-  /* Display accent fill (italic headline words). Solid at night. */
-  --accent-display: linear-gradient(var(--gold), var(--gold));
-
-  --accent-08: color-mix(in srgb, var(--accent) 8%, transparent);
-  --accent-12: color-mix(in srgb, var(--accent) 12%, transparent);
-  --accent-20: color-mix(in srgb, var(--accent) 20%, transparent);
-  --accent-35: color-mix(in srgb, var(--accent) 35%, transparent);
-
-  --glass-bg: rgba(247, 243, 236, 0.06);
-  --glass-border: rgba(201, 169, 110, 0.28);
-  --glass-highlight: rgba(255, 253, 249, 0.12);
-
-  --scrim-nav: color-mix(in srgb, var(--ink) 74%, transparent);
-  --scrim-menu: color-mix(in srgb, var(--ink) 88%, transparent);
-  --scrim-modal: color-mix(in srgb, var(--ink) 78%, transparent);
-  --scrim-bar: rgba(13, 17, 23, 0.55);
-  --scrim-card: color-mix(in srgb, var(--surface) 45%, transparent);
-  --field-bg: color-mix(in srgb, var(--ink-soft) 60%, transparent);
-
-  --status-online: var(--online);
-  /* Field errors (#22 booking, #50 guides): 4.5:1 or more on the night glass. */
-  --status-error: #f4a9a1;
-
-  --shadow-card: 0 24px 80px rgba(0, 0, 0, 0.55);
-
-  /* Finishing layer: vignette softened (was 0.55) and grain reduced
-     (was 0.05) so edges and text stay legible. Part 2.4 fixes. */
-  --vignette: rgba(6, 8, 12, 0.38);
-  --grain-opacity: 0.03;
-
-  /* Static backdrop (WebGL gated off): the pre-wave-5 accent glows. */
-  --stage-wash:
-    radial-gradient(90% 60% at 70% 20%, var(--accent-12) 0%, transparent 60%),
-    radial-gradient(120% 80% at 30% 90%, var(--accent-08) 0%, transparent 55%);
-}
-
-/* ------------------------------------------------------------------ day */
-[data-theme='day'] {
   color-scheme: light;
 
-  --bg: var(--ivory-day);
-  --bg-grad: radial-gradient(120% 90% at 50% 0%, var(--ivory-warm) 0%, rgba(255, 253, 249, 0) 65%);
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
+  /* Palette */
+  --night: #0d1117;
+  --navy: #16213a;
+  --ivory: #f7f3ec;
+  --cream: #fffdf9;
+  --sand: #efe7d8;
+  --gold: #c9a96e;
+  --gold-light: #e2c892;
+  --gold-text: #7f6337; /* gold as text on light grounds */
+  --ink: #14110c;
+  --muted: #6a6253;
+  --rule: #ddd6c7;
+  --edge: #b7ad98; /* outlines of fields and quiet buttons */
+  --on-night: #dcd8d1;
+  --on-night-soft: #b9b6b0;
 
-  --text: var(--navy);
-  --text-muted: color-mix(in srgb, var(--navy) 76%, transparent);
-  --text-faint: color-mix(in srgb, var(--navy) 64%, transparent);
-  --text-12: color-mix(in srgb, var(--navy) 10%, transparent);
+  --font-display: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+  --font-ui: 'Jost', 'Jost Fallback', system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bar: 64px;
 
-  /* Day rules are gold hairlines now (were navy at 14%): the same warm
-     metal that frames the night cards, at a strength ivory can carry. */
-  --border: rgba(184, 150, 90, 0.34);
-  --border-soft: rgba(184, 150, 90, 0.18);
-
-  /* Gold contrast rule: brand gold fails AA as text on ivory, so day text
-     gold is the deep tone; brand gold stays for fills, rules and buttons.
-     accent-strong is a brighter champagne so gold buttons read as foil
-     (brand gold to champagne) instead of a flat tan block. */
-  --accent: var(--gold-brand);
-  --accent-strong: #dcbf80;
-  --accent-deep: var(--gold-deep);
-  --accent-text: var(--gold-text-day);
-  --accent-text-strong: var(--gold-text-day);
-  --accent-ink: var(--navy);
-  /* Deep gold to a lighter gold and back: every stop clears 3:1 on ivory
-     (display sizes only). */
-  --accent-display: linear-gradient(120deg, #7a5f33 0%, #a67f42 55%, #7a5f33 100%);
-
-  --accent-08: color-mix(in srgb, var(--accent) 10%, transparent);
-  --accent-12: color-mix(in srgb, var(--accent) 16%, transparent);
-  --accent-20: color-mix(in srgb, var(--accent) 28%, transparent);
-  --accent-35: color-mix(in srgb, var(--accent) 45%, transparent);
-
-  --glass-bg: rgba(255, 255, 255, 0.64);
-  --glass-border: rgba(184, 150, 90, 0.4);
-  --glass-highlight: rgba(255, 255, 255, 0.95);
-
-  --scrim-nav: color-mix(in srgb, var(--ivory-day) 82%, transparent);
-  --scrim-menu: color-mix(in srgb, var(--ivory-day) 93%, transparent);
-  --scrim-modal: color-mix(in srgb, var(--ivory-day) 80%, transparent);
-  --scrim-bar: rgba(250, 246, 240, 0.6);
-  --scrim-card: color-mix(in srgb, var(--surface) 45%, transparent);
-  --field-bg: #ffffff;
-
-  --status-online: #15803d;
+  /* Names the booking, guides and reviews styles use. */
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --text-faint: var(--muted);
+  --text-12: #14110c1a;
+  --accent: var(--gold);
+  --accent-08: #c9a96e1f;
+  --accent-12: #f0e3c6;
+  --accent-35: #c9a96e;
+  --accent-text: var(--gold-text);
+  --accent-text-strong: #5f4820;
+  --glass-bg: #fff;
+  --glass-border: var(--edge);
+  --field-bg: #fff;
   --status-error: #a3302a;
-
-  /* Warm, deeper lift: the cards float on the ivory instead of merging. */
-  --shadow-card: 0 30px 80px rgba(122, 95, 51, 0.18), 0 2px 6px rgba(122, 95, 51, 0.08);
-
-  --vignette: rgba(122, 95, 51, 0.13);
-  --grain-opacity: 0.025;
-
-  /* Static backdrop: the same sunlit wash the canvas paints (white light
-     top-left, champagne top-right, a breath of blush bottom-left). */
-  --stage-wash:
-    radial-gradient(70% 60% at 100% 0%, rgba(240, 222, 192, 0.9) 0%, transparent 70%),
-    radial-gradient(60% 50% at 0% 100%, rgba(245, 226, 216, 0.8) 0%, transparent 70%),
-    radial-gradient(80% 70% at 0% 0%, #fffdf9 0%, transparent 60%);
+  --radius-card: 14px;
+  --font-serif: var(--font-display);
+  --dur-fast: 0.2s;
 }

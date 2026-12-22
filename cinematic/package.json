@@ -5,11 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/llms.mjs && node scripts/prerender.mjs && node scripts/lint-copy.mjs --dist dist && node scripts/check-copy-claims.mjs && node scripts/check-seo.mjs && node scripts/check-fonts.mjs && node scripts/check-live-screens.mjs",
-    "test": "node scripts/test-paths.mjs && node scripts/test-jsonld.mjs && node scripts/test-copy-claims.mjs && node --no-warnings scripts/test-platform-mock-i18n.mjs && node --no-warnings scripts/test-es-vignettes.mjs && node scripts/test-llms.mjs && node --no-warnings scripts/test-legal-chunk.mjs && node scripts/test-initial-js.mjs && node --no-warnings scripts/test-guides.mjs && node scripts/test-booking-core.mjs && node scripts/test-reviews-core.mjs && node --no-warnings scripts/test-beacon.mjs && node --no-warnings scripts/test-live-screens.mjs && node --no-warnings scripts/test-booking.mjs && node --no-warnings scripts/test-reviews.mjs",
+    "build": "tsc -b && vite build && node scripts/llms.mjs && node scripts/prerender.mjs && node scripts/lint-copy.mjs --dist dist && node scripts/check-copy-claims.mjs && node scripts/check-seo.mjs && node scripts/check-fonts.mjs",
+    "test": "node scripts/test-paths.mjs && node scripts/test-jsonld.mjs && node scripts/test-copy-claims.mjs && node scripts/test-llms.mjs && node --no-warnings scripts/test-legal-chunk.mjs && node scripts/test-initial-js.mjs && node --no-warnings scripts/test-guides.mjs && node scripts/test-booking-core.mjs && node scripts/test-reviews-core.mjs && node --no-warnings scripts/test-order.mjs && node --no-warnings scripts/test-beacon.mjs && node --no-warnings scripts/test-booking.mjs && node --no-warnings scripts/test-reviews.mjs",
     "check:origins": "node scripts/check-origins.mjs",
     "check:nav": "node scripts/check-nav-fit.mjs",
-    "check:tour": "node scripts/check-tour-fit.mjs",
     "screens:booking": "node scripts/booking-screens.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -17,19 +16,13 @@
     "screens:reviews": "node scripts/reviews-screens.mjs"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.6.1",
-    "gsap": "^3.15.0",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "three": "^0.185.1"
+    "react-dom": "^19.2.7"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@types/three": "^0.185.0",
     "@vitejs/plugin-react": "^6.0.3",
     "oxlint": "^1.71.0",
     "playwright": "^1.62.1",

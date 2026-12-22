@@ -1,6 +1,6 @@
 /* #23 cookieless section analytics: the landing beacon (lazy chunk, 2 KB gzip
    or less, checked by scripts/test-beacon.mjs). main.tsx loads it after
-   hydration, at idle, and only when SITE_BEACON_URL is set.
+   hydration, at idle, and only when VITE_SITE_BEACON_URL is set.
 
    Payload v1 is the one L7p ingests (L7P-LOG "Beacon payload v1"; the portal
    parser is src/lib/site-analytics/schema.ts). Keep the two in step.
@@ -61,7 +61,7 @@ export function start(url: string) {
 
   const flush = () => {
     while (queue.length) {
-      const body = JSON.stringify({ ...batch, lang: html.lang, theme: html.dataset.theme, events: queue.splice(0, 25) });
+      const body = JSON.stringify({ ...batch, lang: html.lang, events: queue.splice(0, 25) });
       try {
         fetch(url, { method: 'POST', body, keepalive: true, mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {});
       } catch {

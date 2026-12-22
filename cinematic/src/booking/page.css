@@ -9,7 +9,7 @@
   background: none;
   color: var(--accent-text-strong);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -17,12 +17,6 @@
 
 .book-line {
   margin-top: 1.2rem;
-  text-align: center;
   color: var(--text-muted);
-}
-
-.faq-human__book,
-.nav__menu-book {
-  margin-top: 1.2rem;
 }
 

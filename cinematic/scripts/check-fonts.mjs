@@ -49,7 +49,7 @@ for (const face of faces) {
 const fontsDir = join(CINEMATIC, 'public', 'fonts');
 const shipped = existsSync(fontsDir) ? readdirSync(fontsDir) : [];
 for (const f of shipped.filter((f) => f.endsWith('.woff2'))) if (!used.has(f)) fail(`public/fonts/${f} is used by no @font-face`);
-const LICENSES = { 'playfair-display': 'OFL-PlayfairDisplay.txt', 'eb-garamond': 'OFL-EBGaramond.txt', inter: 'OFL-Inter.txt' };
+const LICENSES = { 'cormorant-garamond': 'OFL-CormorantGaramond.txt', jost: 'OFL-Jost.txt' };
 for (const f of used) {
   const family = Object.keys(LICENSES).find((k) => f.startsWith(`${k}-`));
   if (!family) fail(`fonts/${f}: unknown family, add its license to check-fonts.mjs`);

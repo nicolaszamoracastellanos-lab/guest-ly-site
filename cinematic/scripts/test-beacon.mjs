@@ -9,7 +9,7 @@
    empty (today's build). Then:
    A. desktop visit, automation flag off: every batch valid; one view id;
       the periodic flush; sections in page order once each; depth 25, 50,
-      75, 100; the pricing plan CTA; wizard steps 1 and 2; the demo chat
+      75, 100; the pricing plan CTA; order form steps 1 and 2; the demo chat
       count; a FAQ question and an in-page link named by what they open
       or where they go; the nav login link with its outbound host; one
       leave, last;
@@ -88,7 +88,7 @@ check(beaconFiles(offDir).length === 0, 'URL-empty build still contains a beacon
 const offIndexJs = readdirSync(join(offDir, 'assets')).filter((f) => /^index-.*\.js$/.test(f));
 for (const f of offIndexJs) {
   const js = readFileSync(join(offDir, 'assets', f), 'utf8');
-  check(!js.includes('__glt') && !js.includes('keepalive'), `URL-empty build ${f} still carries beacon code`);
+  check(!js.includes('__glt') && !js.includes('no-cors'), `URL-empty build ${f} still carries beacon code`);
 }
 
 /* ---------- static servers ---------- */
@@ -134,7 +134,11 @@ for (const dir of schemaCandidates) {
 if (!parseBeacon) console.log('test-beacon: no portal parser found (set GL_PORTAL_DIR); using the local allowlist only');
 
 /* Local copy of the v1 allowlists, so the test stands without a portal tree. */
-const SECTIONS = ['hero', 'scenarios', 'pillars', 'channels', 'platform', 'coordinator', 'how', 'compare', 'pricing', 'founding', 'guides', 'faq', 'final', 'footer'];
+const SECTIONS = ['hero', 'proof', 'platform', 'how', 'planners', 'pricing', 'guides', 'faq', 'final', 'footer'];
+/* Sections of the December 2026 page the portal does not know yet: it drops
+   them. Add them to its SECTIONS (src/lib/site-analytics/schema.ts) before
+   the beacon is turned on, then empty this list. */
+const PORTAL_LACKS = ['proof', 'planners'];
 const AREAS = ['nav', 'wizard', 'booking', 'chat', 'legal'];
 const KINDS = ['view', 'section', 'depth', 'click', 'wizard_step', 'demo_chat', 'booking', 'guide', 'leave'];
 const ELS = ['cta', 'link', 'button', 'tab', 'faq', 'nav'];
@@ -145,7 +149,6 @@ function validateBatch(b, where) {
   check(typeof b.path === 'string' && b.path.startsWith('/') && !/[?#]/.test(b.path), `${where}: bad path ${b.path}`);
   check(['en', 'es'].includes(b.lang), `${where}: bad lang ${b.lang}`);
   check(['phone', 'tablet', 'desktop'].includes(b.device), `${where}: bad device ${b.device}`);
-  check(['night', 'day'].includes(b.theme), `${where}: bad theme ${b.theme}`);
   check(Array.isArray(b.events) && b.events.length >= 1 && b.events.length <= 25, `${where}: ${b.events?.length} events`);
   for (const e of b.events ?? []) {
     check(KINDS.includes(e.k), `${where}: unknown kind ${e.k}`);
@@ -159,7 +162,8 @@ function validateBatch(b, where) {
   }
   if (parseBeacon) {
     const { rows, dropped } = parseBeacon(b, { visitorDay: '0'.repeat(32), day: '2026-11-05' });
-    check(dropped === 0 && rows.length === b.events.length, `${where}: portal parser kept ${rows.length} of ${b.events.length} (dropped ${dropped})`);
+    const lost = b.events.filter((e) => PORTAL_LACKS.includes(e.s)).length;
+    check(dropped === lost && rows.length === b.events.length - lost, `${where}: portal parser kept ${rows.length} of ${b.events.length} (dropped ${dropped}, ${lost} expected)`);
   }
 }
 
@@ -172,7 +176,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
    fail the test in every scenario. */
 const consoleErrors = [];
 async function newContext(opts, { webdriver = false, dnt = false, gpc = false } = {}) {
-  const ctx = await browser.newContext({ ...opts, colorScheme: 'dark' });
+  const ctx = await browser.newContext({ ...opts });
   ctx.on('page', (page) => {
     page.on('console', (m) => {
       if (m.type() === 'error') consoleErrors.push(`${page.url()}: ${m.text()}`);
@@ -192,6 +196,8 @@ async function newContext(opts, { webdriver = false, dnt = false, gpc = false } 
   await ctx.route('https://alexnico.guest-ly.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"reply":"Here is the answer."}' }),
   );
+  await ctx.route('https://formsubmit.co/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: '{"success":"true"}' }));
+  await ctx.route('https://buy.stripe.com/**', (route) => route.fulfill({ status: 204 }));
   await ctx.route('https://app.guest-ly.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>app</title>' }));
   return ctx;
 }
@@ -251,23 +257,26 @@ async function waitFor(fn, ms, what) {
   /* A FAQ question (named by what it opens) and an in-page link (named by
      where it goes). */
   await page.locator('#faq .faq-q').first().click();
-  await page.locator('.coord-caps__link').click();
+  await page.locator('.nav__links a[href="#pricing"]').click();
   await page.waitForTimeout(300);
 
-  /* Named CTA: the Signature plan button under Pricing opens the wizard. */
+  /* Named CTA: the Signature plan button under Pricing opens the
+     order form. Its email and Stripe are answered here (newContext): nothing
+     leaves this machine, and a 204 from Stripe keeps the page open. */
   await page.locator('[data-track="plan-signature-start"]').scrollIntoViewIfNeeded();
   await page.locator('[data-track="plan-signature-start"]').click();
   await page.locator('.wiz').waitFor();
-  await page.locator('.wiz-range').first().click();
-  await page.locator('.wiz input[type="date"]').fill('2027-06-12');
-  await page.locator('.wiz input:not([type])').fill('Secret Ville 123');
-  await page.locator('.wiz__continue').click();
-  await page.waitForTimeout(200);
+  await page.locator('.wiz input[name="names"]').fill('Secret Couple');
+  await page.locator('.wiz input[name="email"]').fill('secret@example.com');
+  await page.locator('.wiz input[name="date"]').fill('2027-06-12');
+  await page.locator('.wiz input[name="city"]').fill('Secret Ville 123');
+  await page.locator('.wiz button[type="submit"]').click();
+  await page.locator('.wiz-pay').waitFor();
   await page.keyboard.press('Escape');
 
   /* Hero chat: the count goes out, the text never does. */
   await page.evaluate(() => window.scrollTo(0, 0));
-  const chatInput = page.locator('.chat-card__input--live input');
+  const chatInput = page.locator('.asks__form input');
   await chatInput.fill('my secret question 42');
   await chatInput.press('Enter');
   await page.waitForTimeout(400);
@@ -285,7 +294,7 @@ async function waitFor(fn, ms, what) {
     check(!h.headers.cookie, `a beacon carried a cookie: ${h.headers.cookie}`);
     check(!h.headers.referer, `a beacon carried a Referer: ${h.headers.referer}`);
     check(h.headers.origin === ON, `origin ${h.headers.origin}, expected ${ON}`);
-    check(!/Secret Ville|secret question/i.test(h.body), 'typed text reached a beacon body');
+    check(!/Secret Ville|Secret Couple|secret@|secret question/i.test(h.body), 'typed text reached a beacon body');
   }
   const batches = batchesOf(list);
   batches.forEach((b, i) => validateBatch(b, `A batch ${i}`));
@@ -296,14 +305,14 @@ async function waitFor(fn, ms, what) {
   check(kinds[0] === 'view' && kinds.filter((k) => k === 'view').length === 1, `view events: ${kinds.filter((k) => k === 'view').length}, first ${kinds[0]}`);
   const sections = events.filter((e) => e.k === 'section').map((e) => e.s);
   check(JSON.stringify(sections) === JSON.stringify(expectedSections), `sections ${sections.join(',')} vs page ${expectedSections.join(',')}`);
-  check(expectedSections.length === 13, `page has ${expectedSections.length} funnel blocks, expected 13`);
+  check(expectedSections.length === 9, `page has ${expectedSections.length} funnel blocks, expected 9`);
   const depths = events.filter((e) => e.k === 'depth').map((e) => e.n);
   check(JSON.stringify(depths) === '[25,50,75,100]', `depth ${depths.join(',')}`);
   const clicks = events.filter((e) => e.k === 'click');
   check(clicks.some((e) => e.id === 'plan-signature-start' && e.s === 'pricing' && e.el === 'cta' && !e.host), `pricing CTA click missing: ${JSON.stringify(clicks)}`);
   check(clicks.some((e) => /^app\.guest-ly\.com\//.test(e.id) && e.s === 'nav' && e.el === 'link' && e.host === 'app.guest-ly.com'), `nav login click missing: ${JSON.stringify(clicks)}`);
   check(clicks.some((e) => e.id === 'faq-a-0' && e.s === 'faq' && e.el === 'button'), `FAQ question click missing: ${JSON.stringify(clicks)}`);
-  check(clicks.some((e) => e.id === '/#pricing' && e.s === 'coordinator' && e.el === 'link' && !e.host), `coordinator pricing link missing: ${JSON.stringify(clicks)}`);
+  check(clicks.some((e) => e.id === '/#pricing' && e.s === 'nav' && e.el === 'link' && !e.host), `nav price link missing: ${JSON.stringify(clicks)}`);
   const steps = events.filter((e) => e.k === 'wizard_step').map((e) => e.n);
   check(JSON.stringify(steps) === '[1,2]', `wizard steps ${steps.join(',')}`);
   const chats = events.filter((e) => e.k === 'demo_chat').map((e) => e.n);
@@ -352,7 +361,7 @@ async function waitFor(fn, ms, what) {
 
   /* Language of the moment: switch to ES (this stores the visitor's own
      language choice, a preference the site had before #23), then a click. */
-  await page.locator('.legal-page__toggles .lang-toggle button', { hasText: 'ES' }).click();
+  await page.locator('.lang-switch').click();
   check((await page.locator('h2', { hasText: 'Conteo de visitas' }).count()) === 1, 'privacy page lacks the ES visit-counts paragraph');
   await page.locator('.legal-page__back').click();
   await page.waitForURL(`${ON}/`);
@@ -362,7 +371,7 @@ async function waitFor(fn, ms, what) {
   batches.forEach((b, i) => validateBatch(b, `B batch ${i}`));
   check(batches.every((b) => b.device === 'phone'), 'device is not phone at 390');
   const homeClick = batches.flatMap((b) => b.events).find((e) => e.k === 'click' && e.s === 'legal');
-  check(homeClick?.lang === 'es' && homeClick?.id === '/' && homeClick?.el === 'link', `back-home click ${JSON.stringify(homeClick)}`);
+  check(homeClick?.lang === 'es' && homeClick?.id === '/' && homeClick?.el === 'cta', `back-home click ${JSON.stringify(homeClick)}`);
   console.log(`test-beacon B: ${batches.length} batches on the phone, storage and cookies empty`);
   await ctx.close();
 }
@@ -379,7 +388,7 @@ for (const [label, flags] of [
   await page.goto(`${ON}/`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
   await scrollToEnd(page);
-  await page.locator('[data-track="nav-start"]').click();
+  await page.locator('.nav__links a').first().click();
   await page.waitForTimeout(5800);
   await page.goto(`${ON}/privacy/`, { waitUntil: 'load' });
   await page.waitForTimeout(800);
@@ -398,7 +407,7 @@ console.log('test-beacon C: nothing sent with Do Not Track, Global Privacy Contr
   await page.goto(`${OFF}/`, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
   await scrollToEnd(page);
-  await page.locator('[data-track="nav-start"]').click();
+  await page.locator('.nav__links a').first().click();
   await page.waitForTimeout(5800);
   await page.goto(`${OFF}/privacy/`, { waitUntil: 'load' });
   check(hits.length === 0, `URL-empty build: ${hits.length} requests reached the stub`);

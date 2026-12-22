@@ -1,125 +1,117 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useLang } from './LanguageContext';
-import { useWizard } from './WizardContext';
-import { SectionHeader } from './Sections';
+import { Lights } from './Lights';
+import { drawRows } from './lights';
+import { OrderDialog } from './OrderDialog';
+import { COORDINATOR_MONTHLY, COORDINATOR_ONCE, PLANS, planFor } from '../pricing';
+import type { PlanId } from '../pricing';
 import { BookGate, BookLine } from '../booking/BookingContext';
 
-/* № 08 Pricing: three one-time tiers from the canonical pricing block. Each
-   card keeps its 4 headline features and gains a "See everything included"
-   expander with the full truthful list. The competitor table lives in the
-   Compare section; a quiet link points there. */
+export type Addon = 'none' | 'once' | 'monthly';
+
+const MIN = 20;
+const MAX = 520; /* shown as "500+" */
+
+/* What the couple pays today. Grande already includes the Coordinator. */
+export const totalFor = (plan: PlanId, addon: Addon) =>
+  PLANS[plan].price + (plan === 'grande' || addon === 'none' ? 0 : addon === 'once' ? COORDINATOR_ONCE : COORDINATOR_MONTHLY);
+
+/* The guest count picks the plan; the plan's button opens the order form.
+   Words that meet on one line are one string: the prerendered page has no
+   seam between two, and hydration would find a mismatch. */
 export function Pricing() {
   const { t } = useLang();
-  const { open } = useWizard();
   const p = t.pricing;
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [guests, setGuests] = useState(180);
+  const [addon, setAddon] = useState<Addon>('none');
+  const [order, setOrder] = useState<PlanId | null>(null);
+  const count = guests > 500 ? '500+' : String(guests);
+  const fits = planFor(guests);
+  const draw = useCallback((cv: HTMLCanvasElement) => drawRows(cv, 500, Math.min(500, guests)), [guests]);
+  const close = useCallback(() => setOrder(null), []);
 
   return (
-    <section id="pricing" className="section">
-      <div className="container">
-        <SectionHeader no={p.no} kicker={p.kicker} title={p.title} intro={p.intro} />
+    <section className="pricing" id="pricing">
+      <div className="wrap">
+        <h2>{p.title}</h2>
+        <div className="count">
+          <output htmlFor="guests">{count}</output>
+          <Lights className="count__lights" draw={draw} />
+          <input
+            id="guests"
+            type="range"
+            min={MIN}
+            max={MAX}
+            step={10}
+            value={guests}
+            aria-label={p.slider}
+            aria-valuetext={`${count}, ${PLANS[fits].name}, $${totalFor(fits, addon)}`}
+            style={{ '--at': `${((guests - MIN) / (MAX - MIN)) * 100}%` } as CSSProperties}
+            onChange={(e) => setGuests(Number(e.target.value))}
+          />
+        </div>
 
-        <div className="plan-grid">
+        <div className="plans">
           {p.plans.map((plan) => {
-            const isOpen = !!expanded[plan.id];
-            const fullList = p.fullLists[plan.id];
+            const on = plan.id === fits;
+            const mode = plan.id === 'grande' ? 'none' : addon;
             return (
-              <div key={plan.id} className="reveal">
-                <div className={plan.popular ? 'glass plan plan--popular' : 'glass plan'}>
-                  {plan.popular && <span className="plan__ribbon">{p.popularTag}</span>}
-                  <h3 className="plan__name">{plan.name}</h3>
-                  <p className="plan__channels">{plan.guests}</p>
-                  <p className="plan__price">
-                    <span className="plan__cur" aria-hidden="true">
-                      $
-                    </span>
-                    <span className="plan__num">{plan.price}</span>
-                  </p>
-                  <p className="plan__fee">{plan.priceNote}</p>
-                  <ul className="plan__features">
-                    {plan.features.map((f) => (
-                      <li key={f}>
-                        <span className="tick" aria-hidden="true">
-                          ✓
-                        </span>
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    className="plan__more"
-                    aria-expanded={isOpen}
-                    aria-controls={`plan-full-${plan.id}`}
-                    onClick={() => setExpanded((v) => ({ ...v, [plan.id]: !v[plan.id] }))}
-                  >
-                    {p.fullListLabel}
-                    <span className={isOpen ? 'faq-plus is-open' : 'faq-plus'} aria-hidden="true">
-                      +
-                    </span>
-                  </button>
-                  <div className="plan__full" id={`plan-full-${plan.id}`} inert={!isOpen}>
-                    <div className={isOpen ? 'plan__full-inner is-open' : 'plan__full-inner'}>
-                      <ul className="plan__features plan__features--full">
-                        {fullList.map((f) => (
-                          <li key={f}>
-                            <span className="tick" aria-hidden="true">
-                              ✓
-                            </span>
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className={plan.popular ? 'btn btn--gold btn--lg plan__cta' : 'btn btn--gold-line btn--lg plan__cta'}
-                    onClick={() => open(plan.id)}
-                    data-track={`plan-${plan.id}-start`}
-                  >
-                    {plan.cta}
-                  </button>
-                </div>
-              </div>
+              <article key={plan.id} className={on ? 'plan plan--on night' : 'plan'}>
+                <h3 className="plan__name">{plan.name}</h3>
+                <p className="plan__who">
+                  {on ? <b>{`${p.fits} `}</b> : null}
+                  <span className="plan__channels">{plan.guests}</span>
+                </p>
+                <p className="plan__price">
+                  $<span className="plan__num">{totalFor(plan.id, addon)}</span>
+                </p>
+                <p className="plan__once">{mode === 'none' ? p.once : mode === 'once' ? p.onceWith : p.monthlyWith}</p>
+                <ul>
+                  {plan.features.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+                <button type="button" className={on ? 'btn btn--gold' : 'btn btn--ghost'} data-track={`plan-${plan.id}-start`} onClick={() => setOrder(plan.id)}>
+                  {plan.cta}
+                </button>
+              </article>
             );
           })}
         </div>
+        {guests > 500 ? <p className="pricing__over">{p.over500}</p> : null}
 
-        <p className="plan-footnote plan-footnote--maintenance reveal">{p.maintenanceLine}</p>
-
-        <p className="zola-line reveal">
-          <span className="zola-line__mark" aria-hidden="true">
-            ✦
-          </span>
-          {p.zolaLine}
-          <a className="zola-line__link" href="#compare">
-            {p.compareLink}
-          </a>
-        </p>
-
-        <div className="glass coord-strip reveal">
-          <span className="badge">{p.coordinator.badge}</span>
-          <p className="coord-strip__body">
-            <strong>{p.coordinator.name}</strong>
-            {` ${p.coordinator.body}`}
-            <a href="#coordinator">{p.coordLink}</a>
-          </p>
+        <div className="terms coord-strip">
+          <div>
+            <label className="addon">
+              <input type="checkbox" checked={addon !== 'none'} onChange={(e) => setAddon(e.target.checked ? 'once' : 'none')} />
+              <span>
+                <b>{p.coordinator.name}</b>
+                {` ${fits === 'grande' ? p.coordinator.included : p.coordinator.price}`}
+                <br />
+                {p.coordinator.body}
+              </span>
+            </label>
+            {addon !== 'none' ? (
+              <div className="addon__pay" role="radiogroup" aria-label={p.coordinator.legend}>
+                {(['once', 'monthly'] as const).map((m) => (
+                  <label key={m}>
+                    <input type="radio" name="addon-pay" value={m} checked={addon === m} onChange={() => setAddon(m)} />
+                    {p.coordinator[m]}
+                  </label>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <p>{`${p.maintenanceLine} ${p.guarantee}`}</p>
         </div>
-
         {import.meta.env.VITE_BOOKING_ENABLED && (
           <BookGate>
             <BookLine id="pricing" line="pricingLine" />
           </BookGate>
         )}
-
-        <p className="guarantee reveal">
-          <span className="guarantee__mark" aria-hidden="true">
-            ✦
-          </span>
-          {p.guarantee}
-        </p>
       </div>
+      {order ? <OrderDialog plan={order} guests={guests} count={count} addon={order === 'grande' ? 'none' : addon} onClose={close} /> : null}
     </section>
   );
 }

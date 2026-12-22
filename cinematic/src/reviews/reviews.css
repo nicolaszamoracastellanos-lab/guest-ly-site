@@ -1,12 +1,11 @@
-/* The Reviews section (lazy chunk, with ReviewsSection.tsx). The cards reuse
-   the origin story's proof cards (overlay.css .proof-grid, .proof__*). */
+/* The Reviews section (lazy chunk, with ReviewsSection.tsx). */
 
 .reviews-score {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.75rem;
-  margin-bottom: clamp(1.5rem, 3vw, 2rem);
+  margin-block: 2rem 1.5rem;
 }
 
 .reviews-score__num {
@@ -19,7 +18,7 @@
 
 .reviews-score__text {
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -51,13 +50,18 @@
   fill: currentColor;
 }
 
-/* .proof-grid is a div grid; here it is a list. Each card is as tall as
-   its own words (a short review leaves no empty band). */
+/* Each card is as tall as its own words (a short review leaves no empty
+   band). */
 .reviews-list {
-  list-style: none;
-  margin-top: 0;
-  padding: 0;
+  display: grid;
+  gap: 16px;
   align-items: start;
+}
+
+.review {
+  padding: 24px;
+  border-radius: 10px;
+  background: var(--cream);
 }
 
 .review__figure {
@@ -71,22 +75,36 @@
 }
 
 .review__text {
-  margin: 0 0 1.2rem;
   overflow-wrap: anywhere;
 }
 
-
-.review .proof__who {
-  margin-top: 0;
+.review__who {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
 }
 
-.review .proof__names {
+.review__name {
+  font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+.review__month {
+  font-size: 15px;
+  color: var(--muted);
 }
 
 .reviews-note {
   margin-top: 1.2rem;
   color: var(--text-faint);
-  font-size: 0.85rem;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 880px) {
+  .reviews-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

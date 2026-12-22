@@ -1,7 +1,7 @@
 /* Screens of #22 (booking dialog) and #50 (guides section) in every state,
    against a local stub of the API (never app.guest-ly.com): builds the page
    with both switches on into a temp folder, prerenders it, serves it, and
-   shoots night and day, EN and ES, 390x844 and 1440x900.
+   shoots EN and ES, 390x844 and 1440x900.
    Also "unreachable" shots (the booking API gives no answer, the guides are closed): the same
    page parts in the booking build and in a booking-off build, which must match byte for byte in
    markup, with a pixel diff of the three parts reported (--no-unreachable skips them).
@@ -20,7 +20,6 @@ const outDir = resolve(args.find((a) => !a.startsWith('--')) || 'booking-shots')
 const flag = (k) => args.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
 const pick = flag('states')?.split(',');
 const widths = (flag('widths') || '390,1440').split(',').map(Number);
-const themes = (flag('themes') || 'night,day').split(',');
 const langs = (flag('langs') || 'en,es').split(',');
 mkdirSync(outDir, { recursive: true });
 
@@ -151,7 +150,7 @@ const STATES = {
     await page.locator('#faq').scrollIntoViewIfNeeded();
   },
   'page-final': async (page) => {
-    await page.locator('.final-cta').scrollIntoViewIfNeeded();
+    await page.locator('[data-sec="final"]').scrollIntoViewIfNeeded();
   },
   'page-menu': async (page, w) => {
     if (w > 1000) return 'skip';
@@ -271,12 +270,8 @@ const STATES = {
   },
   'wizard-book': async (page) => {
     await page.route('https://formsubmit.co/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":"true"}' }));
-    await page.locator('[data-track="hero-start"]').click();
-    await page.locator('.wiz-range').first().click();
-    await page.locator('.wiz input[type="date"]').fill('2027-05-15');
-    await page.locator('.wiz__body label input:not([type])').first().fill('La Paz');
-    await page.locator('.wiz__continue').click();
-    await page.locator('.wiz button.btn--gold').click();
+    await page.route('https://buy.stripe.com/**', (route) => route.fulfill({ status: 204 }));
+    await page.locator('[data-track="plan-signature-start"]').click();
     await page.locator('.wiz input[autocomplete="name"]').fill('María Fernanda');
     await page.locator('.wiz input[type="email"]').fill('maria@example.com');
     await page.locator('.wiz button[type="submit"]').click();
@@ -291,53 +286,44 @@ const report = [];
 let count = 0;
 for (const w of widths) {
   const h = w < 600 ? 844 : 900;
-  for (const theme of themes) {
-    for (const lang of langs) {
-      for (const [name, act] of Object.entries(STATES)) {
-        if (pick && !pick.includes(name)) continue;
-        reset();
-        const ctx = await browser.newContext({
-          viewport: { width: w, height: h },
-          deviceScaleFactor: w < 600 ? 2 : 1,
-          isMobile: w < 600,
-          hasTouch: w < 600,
-          colorScheme: theme === 'day' ? 'light' : 'dark',
-          reducedMotion: 'reduce',
-          timezoneId: lang === 'es' ? 'America/Bogota' : 'America/Chicago',
-          locale: lang === 'es' ? 'es-MX' : 'en-US',
-        });
-        const page = await ctx.newPage();
-        const errors = [];
-        /* Non-2xx API answers are logged by the browser itself; not app errors. */
-        page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
-        page.on('pageerror', (e) => errors.push(String(e)));
-        await page.addInitScript(
-          ([t, l]) => {
-            localStorage.setItem('gl-theme', t);
-            localStorage.setItem('guestly-lang', l);
-          },
-          [theme, lang],
-        );
-        await page.goto(site.url, { waitUntil: 'networkidle' });
-        await page.waitForTimeout(400);
-        const after = await act(page, w);
-        if (after === 'skip') {
-          await ctx.close();
-          continue;
-        }
-        await page.waitForTimeout(250);
-        const file = `${name.startsWith('guides') ? '50' : '22'}-${name}-${theme}-${lang}-${w}.png`;
-        await page.screenshot({ path: join(outDir, file) });
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        const sheetOverflow = await page.evaluate(() => {
-          const el = document.querySelector('.book');
-          return el ? el.scrollWidth - el.clientWidth : 0;
-        });
-        report.push({ file, overflow, sheetOverflow, errors });
-        if (typeof after === 'function') after();
-        count += 1;
+  for (const lang of langs) {
+    for (const [name, act] of Object.entries(STATES)) {
+      if (pick && !pick.includes(name)) continue;
+      reset();
+      const ctx = await browser.newContext({
+        viewport: { width: w, height: h },
+        deviceScaleFactor: w < 600 ? 2 : 1,
+        isMobile: w < 600,
+        hasTouch: w < 600,
+        reducedMotion: 'reduce',
+        timezoneId: lang === 'es' ? 'America/Bogota' : 'America/Chicago',
+        locale: lang === 'es' ? 'es-MX' : 'en-US',
+      });
+      const page = await ctx.newPage();
+      const errors = [];
+      /* Non-2xx API answers are logged by the browser itself; not app errors. */
+      page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
+      page.on('pageerror', (e) => errors.push(String(e)));
+      await page.addInitScript((l) => localStorage.setItem('guestly-lang', l), lang);
+      await page.goto(site.url, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(400);
+      const after = await act(page, w);
+      if (after === 'skip') {
         await ctx.close();
+        continue;
       }
+      await page.waitForTimeout(250);
+      const file = `${name.startsWith('guides') ? '50' : '22'}-${name}-${lang}-${w}.png`;
+      await page.screenshot({ path: join(outDir, file) });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const sheetOverflow = await page.evaluate(() => {
+        const el = document.querySelector('.book');
+        return el ? el.scrollWidth - el.clientWidth : 0;
+      });
+      report.push({ file, overflow, sheetOverflow, errors });
+      if (typeof after === 'function') after();
+      count += 1;
+      await ctx.close();
     }
   }
 }
@@ -347,42 +333,39 @@ const unreachable = [];
 if (withUnreachable) {
   for (const w of widths) {
     const h = w < 600 ? 844 : 900;
-    for (const theme of themes) {
-      for (const lang of langs) {
-        const shot = {};
-        for (const [which, base] of [['on', site.url], ['off', offSite.url]]) {
-          reset({ slots: 'abort', catalogue: 'closed' });
-          const ctx = await browser.newContext({
-            viewport: { width: w, height: h },
-            deviceScaleFactor: w < 600 ? 2 : 1,
-            isMobile: w < 600,
-            hasTouch: w < 600,
-            colorScheme: theme === 'day' ? 'light' : 'dark',
+    for (const lang of langs) {
+      const shot = {};
+      for (const [which, base] of [['on', site.url], ['off', offSite.url]]) {
+        reset({ slots: 'abort', catalogue: 'closed' });
+        const ctx = await browser.newContext({
+          viewport: { width: w, height: h },
+          deviceScaleFactor: w < 600 ? 2 : 1,
+          isMobile: w < 600,
+          hasTouch: w < 600,
             reducedMotion: 'reduce',
-            timezoneId: lang === 'es' ? 'America/Bogota' : 'America/Chicago',
-            locale: lang === 'es' ? 'es-MX' : 'en-US',
-          });
-          const page = await ctx.newPage();
-          const errors = [];
-          page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
-          page.on('pageerror', (e) => errors.push(String(e)));
-          await page.addInitScript(([t, l]) => { localStorage.setItem('gl-theme', t); localStorage.setItem('guestly-lang', l); }, [theme, lang]);
-          await page.goto(base, { waitUntil: 'networkidle' });
-          await page.waitForTimeout(1200);
-          shot[which] = { markup: await page.evaluate(() => document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '').replace(/\s+/g, ' ')), errors, buttons: await page.locator('[data-book], .book-line').count(), parts: {} };
-          for (const [part, sel] of [['pricing', '#pricing .coord-strip'], ['faq', '#faq'], ['final', '.final-cta']]) {
-            await page.locator(sel).scrollIntoViewIfNeeded();
-            await page.waitForTimeout(250);
-            const file = `22-unreachable-${which}-${part}-${theme}-${lang}-${w}.png`;
-            shot[which].parts[part] = await page.screenshot({ path: join(outDir, file) });
-          }
-          await ctx.close();
+          timezoneId: lang === 'es' ? 'America/Bogota' : 'America/Chicago',
+          locale: lang === 'es' ? 'es-MX' : 'en-US',
+        });
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
+        page.on('pageerror', (e) => errors.push(String(e)));
+        await page.addInitScript((l) => localStorage.setItem('guestly-lang', l), lang);
+        await page.goto(base, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(1200);
+        shot[which] = { markup: await page.evaluate(() => document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '').replace(/\s+/g, ' ')), errors, buttons: await page.locator('[data-book], .book-line').count(), parts: {} };
+        for (const [part, sel] of [['pricing', '#pricing .coord-strip'], ['faq', '#faq'], ['final', '[data-sec="final"]']]) {
+          await page.locator(sel).scrollIntoViewIfNeeded();
+          await page.waitForTimeout(250);
+          const file = `22-unreachable-${which}-${part}-${lang}-${w}.png`;
+          shot[which].parts[part] = await page.screenshot({ path: join(outDir, file) });
         }
-        const tag = `${theme} ${lang} ${w}`;
-        const same = shot.on.markup === shot.off.markup;
-        const pixels = Object.keys(shot.on.parts).map((k) => `${k} ${Buffer.compare(shot.on.parts[k], shot.off.parts[k]) === 0 ? 'same' : 'differs'}`).join(', ');
-        unreachable.push({ tag, same, buttons: shot.on.buttons, errors: [...shot.on.errors, ...shot.off.errors], pixels });
+        await ctx.close();
       }
+      const tag = `${lang} ${w}`;
+      const same = shot.on.markup === shot.off.markup;
+      const pixels = Object.keys(shot.on.parts).map((k) => `${k} ${Buffer.compare(shot.on.parts[k], shot.off.parts[k]) === 0 ? 'same' : 'differs'}`).join(', ');
+      unreachable.push({ tag, same, buttons: shot.on.buttons, errors: [...shot.on.errors, ...shot.off.errors], pixels });
     }
   }
 }

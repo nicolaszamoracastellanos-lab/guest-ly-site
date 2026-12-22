@@ -2,7 +2,7 @@
 
 > Guest-ly es una plataforma de bodas para parejas y wedding planners, en la web y en iPhone. Un solo pago por boda, en dólares estadounidenses.
 
-Este archivo enumera solo lo que está disponible hoy en Guest-ly y aprobado para describirse en público. Datos al 2026-11-08.
+Este archivo enumera solo lo que está disponible hoy en Guest-ly y aprobado para describirse en público. Datos al 2026-12-22.
 Versión en inglés: https://guest-ly.com/llms.txt
 Versión completa en inglés, con más detalle de cada función: https://guest-ly.com/llms-full.txt
 
@@ -19,7 +19,7 @@ Un solo pago por boda, en dólares estadounidenses (USD). Cada plan incluye 5 me
 
 - Essentials: USD 199. Hasta 160 invitados.
 - Signature: USD 399. Hasta 300 invitados.
-- Grande: USD 699. 500+ invitados. Incluye el Coordinador IA.
+- Grande: USD 699. Desde 301 invitados. Incluye el Coordinador IA.
 - Complemento Coordinador IA para Essentials y Signature: USD 79 una vez, o USD 19 al mes.
 
 Planes y pedido: https://guest-ly.com/#pricing

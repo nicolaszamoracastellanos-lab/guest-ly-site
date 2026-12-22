@@ -30,12 +30,12 @@ const en: LegalCopy = {
   pages: {
     privacy: {
       title: 'Privacy',
-      updated: 'Last updated: November 2026',
+      updated: 'Last updated: December 2026',
       sections: [
         {
           h: 'What we collect',
           body: [
-            'When you start an order, we collect what you type into the order form: your name, your partner’s name, email, phone (optional), wedding date, city and notes. The form is delivered to our inbox via FormSubmit, the form relay service.',
+            'When you start an order, we collect what you type into the order form (your names, email, wedding date and city) and what you picked on the page: the plan, the guest count, the AI Coordinator and the language. The form is delivered to our inbox via FormSubmit, the form relay service.',
             'If you try the live hero demo, the messages you type are sent to a demo concierge for a fictional wedding so it can reply. Demo conversations are not linked to your identity and the demo session lives only in your browser.',
             'Once you are a client, the wedding information you give us (schedule, venues, guest list, travel tips) is used solely to run your concierge.',
           ],
@@ -113,12 +113,12 @@ const es: LegalCopy = {
   pages: {
     privacy: {
       title: 'Privacidad',
-      updated: 'Última actualización: noviembre de 2026',
+      updated: 'Última actualización: diciembre de 2026',
       sections: [
         {
           h: 'Qué recolectamos',
           body: [
-            'Cuando inicias un pedido, recolectamos lo que escribes en el formulario: tu nombre, el de tu pareja, correo, teléfono (opcional), fecha de la boda, ciudad y notas. El formulario llega a nuestro correo vía FormSubmit, el servicio de envío de formularios.',
+            'Cuando inicias un pedido, recolectamos lo que escribes en el formulario (sus nombres, correo, fecha de la boda y ciudad) y lo que elegiste en la página: el plan, la cantidad de invitados, el Coordinador IA y el idioma. El formulario llega a nuestro correo vía FormSubmit, el servicio de envío de formularios.',
             'Si pruebas el demo en vivo, los mensajes que escribes se envían a un asistente demo de una boda ficticia para que pueda responder. Las conversaciones del demo no se vinculan a tu identidad y la sesión vive solo en tu navegador.',
             'Cuando ya eres cliente, la información de tu boda (horarios, lugares, lista de invitados, consejos de viaje) se usa únicamente para operar tu asistente.',
           ],
@@ -193,7 +193,7 @@ const es: LegalCopy = {
 export const legalCopy: Record<Locale, LegalCopy> = { en, es };
 
 /* #23: the privacy page's visit-counts paragraph, EN and ES. Shown only
-   while SITE_BEACON_URL is set (LegalPage), so the disclosure goes live with
+   while VITE_SITE_BEACON_URL is set (LegalPage), so the disclosure goes live with
    the beacon and never before; an empty URL leaves it out of the bundle. */
 export const visitCountsCopy: Record<'en' | 'es', { h: string; body: string[] }> = {
   en: {

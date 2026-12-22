@@ -34,7 +34,7 @@ const ARROW = /[→←↗↘➔➜➝➞]/u;
 const isLinkKey = (k) => k === 'label' || /Link$/.test(k);
 /* The portal mocks show a change as data ("table 7 → 4"), inside a span,
    never on a control. Every other TSX file may hold no glyph arrow. */
-const TSX_ARROW_OK = new Set(['src/ui/MockScreens.tsx']);
+const TSX_ARROW_OK = new Set();
 /* Not words a person reads: identifiers and addresses. */
 const SKIP_KEYS = new Set(['id', 'href', 'email', '@context', '@type', 'url', 'priceCurrency']);
 

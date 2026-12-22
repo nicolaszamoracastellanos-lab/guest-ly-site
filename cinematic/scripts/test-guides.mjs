@@ -67,7 +67,6 @@ async function open(base, { width, lang, hold = null, path = '/' }) {
   page.on('pageerror', (e) => errs.push(String(e)));
   await page.addInitScript((l) => {
     localStorage.setItem('guestly-lang', l);
-    localStorage.setItem('gl-theme', 'night');
     window.__cls = 0;
     new PerformanceObserver((list) => {
       for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
@@ -88,15 +87,12 @@ async function walk(page) {
   });
   await page.waitForTimeout(800);
 }
-/* The page as the visitor has it: body markup (the hero chat's own typed lines and
-   inline animation styles are the same in both builds but timed, so they are not compared). */
+/* The page as the visitor has it: body markup without inline styles, which the browser may write either way. */
 const dom = (page) =>
   page.evaluate(() => {
     const body = document.body.cloneNode(true);
-    body.querySelectorAll('.chat-card__body, .chat-card__note').forEach((e) => e.replaceChildren());
     body.querySelectorAll('[style]').forEach((e) => e.removeAttribute('style'));
     body.querySelectorAll('script, canvas').forEach((e) => e.remove());
-    body.querySelectorAll('.is-visible').forEach((e) => e.classList.remove('is-visible'));
     return `${document.documentElement.lang}|${document.title}|${body.innerHTML}`;
   });
 
@@ -108,7 +104,7 @@ for (const [width, lang] of [[1440, 'en'], [390, 'es'], [1440, 'es'], [390, 'en'
   await walk(t.page);
   baseline[`${width} ${lang}`] = await dom(t.page);
   baseCls[`${width} ${lang}`] = await t.page.evaluate(() => window.__cls);
-  check(baseline[`${width} ${lang}`].length > 30000 && baseline[`${width} ${lang}`].includes('id="faq"'), `B: off build ${width} ${lang}: the compared DOM is the whole page`);
+  check(baseline[`${width} ${lang}`].length > 10000 && baseline[`${width} ${lang}`].includes('id="faq"'), `B: off build ${width} ${lang}: the compared DOM is the whole page`);
   check(t.errs.length === 0, `B: off build ${width}: errors ${JSON.stringify(t.errs.slice(0, 2))}`);
   await t.ctx.close();
 }
@@ -146,7 +142,7 @@ for (const [width, lang, hold] of [[1440, 'en', null], [390, 'es', null], [1440,
   const tag = `open ${width} ${lang}${hold ? ' late' : ''}`;
   S.holdCatalogue = null;
   check((await t.page.locator('#guides').count()) === 1 && (await t.page.locator('#guides .guides-place').count()) === 7, `C: ${tag}: the section is not in the page with 7 guides`);
-  check(await t.page.evaluate(() => document.getElementById('guides').nextElementSibling?.id === 'faq' && document.querySelector('#faq .sec-no')?.textContent === '№ 11'), `C: ${tag}: not just before the FAQ, or the FAQ is not № 11`);
+  check(await t.page.evaluate(() => document.getElementById('guides').nextElementSibling?.id === 'faq' && document.getElementById('guides').previousElementSibling?.id === 'pricing'), `C: ${tag}: not between the prices and the FAQ`);
   /* Whatever the off build already shifts (the Spanish desktop page's 0.031 at load, carried in L7-LOG) is not the guides'. */
   const cls = await t.page.evaluate(() => window.__cls);
   const own = cls - baseCls[`${width} ${lang}`];

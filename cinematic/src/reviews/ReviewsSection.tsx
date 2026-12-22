@@ -1,7 +1,6 @@
 import { useEffect, useId } from 'react';
 import { useLang } from '../ui/LanguageContext';
 import { BrandText } from '../ui/BrandText';
-import { useGuidesShown } from '../guides/state';
 import { averageLabel, fill, ldText, monthLabel, starFills, withReviewsLd } from './core';
 import type { Reviews } from './core';
 import { reviewsCopy } from './copy';
@@ -70,31 +69,17 @@ function useReviewsLd(data: Reviews) {
 export function ReviewsSection({ data }: { data: Reviews }) {
   const { lang } = useLang();
   const c = reviewsCopy[lang];
-  const guidesShown = useGuidesShown();
   useReviewsLd(data);
   const average = averageLabel(data.average, lang);
   const count = data.count === 1 ? c.countOne : fill(c.countMany, { n: data.count });
 
   return (
-    <section id="reviews" className="section reviews">
-      <div className="container">
-        {/* The shared section header, without its scroll reveal: this section
-            arrives after the page's reveal observer has started. */}
-        <header className="sec-head">
-          <p className="sec-eyebrow">
-            <span className="sec-no">{import.meta.env.VITE_GUIDES_ENABLED && guidesShown ? c.noAfterGuides : c.no}</span>
-            <span className="sec-rule" aria-hidden="true" />
-            <span className="sec-kicker">{c.kicker}</span>
-          </p>
-          <h2 className="sec-title">
-            {c.title.split('\n').map((line, i) => (
-              <span key={i}>{line}</span>
-            ))}
-          </h2>
-          <p className="sec-intro">
-            <BrandText text={c.intro} />
-          </p>
-        </header>
+    <section id="reviews" className="reviews">
+      <div className="wrap">
+        <h2>{c.title}</h2>
+        <p className="lead">
+          <BrandText text={c.intro} />
+        </p>
 
         <p className="reviews-score">
           <span className="reviews-score__num">{average}</span>
@@ -104,23 +89,23 @@ export function ReviewsSection({ data }: { data: Reviews }) {
           </span>
         </p>
 
-        <ul className="proof-grid reviews-list">
+        <ul className="reviews-list">
           {data.reviews.map((r) => {
             const month = monthLabel(r.month, lang);
             return (
-              <li key={r.id} className="glass glass-card proof review">
+              <li key={r.id} className="review">
                 <figure className="review__figure">
                   <span className="review__rating" role="img" aria-label={fill(c.stars, { n: r.rating })}>
                     <Stars value={r.rating} />
                   </span>
-                  <blockquote className="proof__quote review__text">
+                  <blockquote className="review__text">
                     <p>{r.text}</p>
                   </blockquote>
-                  <figcaption className="proof__who">
-                    <span className="proof__names" translate="no">
+                  <figcaption className="review__who">
+                    <span className="review__name" translate="no">
                       {r.name}
                     </span>
-                    {month ? <span className="proof__place">{fill(c.wedding, { month })}</span> : null}
+                    {month ? <span className="review__month">{fill(c.wedding, { month })}</span> : null}
                   </figcaption>
                 </figure>
               </li>

@@ -5,7 +5,7 @@
    history.state: no cookie, no storage. */
 
 /* The section's top counts as read from the bar down to this line (its
-   scroll-margin-top is 80 px, .section in overlay.css). */
+   scroll-margin-top is the bar's height, styles/site.css). */
 const READ_LINE = 120;
 
 export function noteWhere(key: string) {

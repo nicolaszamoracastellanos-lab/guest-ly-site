@@ -2,7 +2,7 @@
 
 > Guest-ly is a wedding platform for couples and wedding planners, on the web and on iPhone. One payment per wedding, in US dollars.
 
-This file lists only what is live in Guest-ly today and approved for public description. Facts as of 2026-11-08.
+This file lists only what is live in Guest-ly today and approved for public description. Facts as of 2026-12-22.
 Spanish version: https://guest-ly.com/es/llms.txt
 Short version: https://guest-ly.com/llms.txt
 
@@ -19,7 +19,7 @@ One payment per wedding, in US dollars (USD). Each plan includes 5 months live; 
 
 - Essentials: USD 199. Up to 160 guests.
 - Signature: USD 399. Up to 300 guests.
-- Grande: USD 699. 500+ guests. The AI Coordinator is included.
+- Grande: USD 699. 301 guests and up. The AI Coordinator is included.
 - AI Coordinator add-on for Essentials and Signature: USD 79 once, or USD 19 per month.
 
 Plans and ordering: https://guest-ly.com/#pricing

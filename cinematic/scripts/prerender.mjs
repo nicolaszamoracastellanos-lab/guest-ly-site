@@ -3,9 +3,8 @@
    static files: dist/index.html plus dist/{privacy,terms,refunds}/index.html.
    React hydrates over the markup at runtime (see main.tsx).
 
-   The snapshot browser forces reduced motion, so the WebGL gate renders the
-   static stage: crawlers get pure DOM and the served markup matches React's
-   first client render (the three.js chunk mounts after hydration). */
+   The snapshot browser forces reduced motion, so the served markup is the
+   page at rest and matches React's first client render. */
 
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -50,7 +49,7 @@ await new Promise((resolve) => server.listen(0, resolve));
 const port = server.address().port;
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ colorScheme: 'dark', reducedMotion: 'reduce' });
+const ctx = await browser.newContext({ reducedMotion: 'reduce' });
 /* The Reviews tab is run time only: the snapshot must never hold a review,
    a rating or its JSON-LD (scripts/check-seo.mjs fails the build if it
    does). The page skips the read when it sees this flag, and the read is
@@ -100,14 +99,11 @@ for (const [route, outFile] of routes) {
         el.removeAttribute('as');
       }
     });
-    document.querySelectorAll('.reveal.is-visible').forEach((el) => el.classList.remove('is-visible'));
-    /* The hero chat transcript is runtime ambience painted by effects; the
-       client hydrates with an empty stage and replays it, so an embedded
-       transcript would be a hydration text mismatch. */
-    document.querySelectorAll('.chat-card__body').forEach((el) => el.replaceChildren());
-    document.querySelectorAll('.chat-card__note').forEach((el) => el.remove());
-    /* Night-default markup: the bootstrap script re-resolves per visitor. */
-    document.documentElement.setAttribute('data-theme', 'night');
+    /* A canvas is sized and painted for the visitor's own screen. */
+    document.querySelectorAll('canvas').forEach((el) => {
+      el.removeAttribute('width');
+      el.removeAttribute('height');
+    });
     /* Each page names itself as canonical (index.html ships the home URL). */
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
     if (!/\.com\/$/.test(canonical)) {
