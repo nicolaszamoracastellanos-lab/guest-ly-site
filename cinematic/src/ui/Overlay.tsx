@@ -25,7 +25,8 @@ import './overlay.css';
 
 interface WizardRequest {
   id: number;
-  plan: PlanId;
+  plan: PlanId | null;
+  guests: string | null;
 }
 
 /* Keyboard users jump straight past the fixed nav. */
@@ -41,8 +42,8 @@ function SkipLink() {
 export function Overlay() {
   const [wizard, setWizard] = useState<WizardRequest | null>(null);
 
-  const openWizard = useCallback((plan: PlanId = 'signature') => {
-    setWizard((prev) => ({ id: (prev?.id ?? 0) + 1, plan }));
+  const openWizard = useCallback((plan?: PlanId, guests?: string) => {
+    setWizard((prev) => ({ id: (prev?.id ?? 0) + 1, plan: plan ?? null, guests: guests ?? null }));
   }, []);
   const closeWizard = useCallback(() => setWizard(null), []);
   const wizardApi = useMemo<WizardApi>(() => ({ open: openWizard }), [openWizard]);
@@ -102,7 +103,7 @@ export function Overlay() {
             <FinalCta />
           </main>
           <Footer />
-          {wizard && <Wizard key={wizard.id} initialPlan={wizard.plan} onClose={closeWizard} />}
+          {wizard && <Wizard key={wizard.id} initialPlan={wizard.plan} guests={wizard.guests} onClose={closeWizard} />}
         </div>
         </BookingProvider>
       </WizardContext.Provider>

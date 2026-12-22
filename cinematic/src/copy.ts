@@ -214,7 +214,8 @@ export interface SiteCopy {
     kicker: string;
     title: string;
     intro: string;
-    popularTag: string;
+    /* Above the plans: the guest count picks one. {guests} is the count. */
+    slider: { label: string; fits: string; over: string };
     plans: {
       id: 'essentials' | 'signature' | 'grande';
       name: string;
@@ -223,7 +224,6 @@ export interface SiteCopy {
       priceNote: string;
       features: string[];
       cta: string;
-      popular?: boolean;
     }[];
     coordinator: { badge: string; name: string; body: string };
     guarantee: string;
@@ -273,19 +273,12 @@ export interface SiteCopy {
   };
   wizard: {
     stepLabels: string[];
+    /* One form: guests, who, when and where. */
     step1: {
       title: string;
       sub: string;
       guestsLabel: string;
       guestRanges: { id: 'essentials' | 'signature' | 'grande' | 'grande-plus'; label: string }[];
-      dateLabel: string;
-      locationLabel: string;
-      next: string;
-    };
-    step2: {
-      title: string;
-      sub: string;
-      reason: string;
       reasonPlus: string;
       addon: {
         title: string;
@@ -293,23 +286,10 @@ export interface SiteCopy {
         includedNote: string;
         options: { none: string; once: string; monthly: string };
       };
-      back: string;
+      fields: { names: string; email: string; date: string; location: string };
       next: string;
     };
-    step3: {
-      title: string;
-      sub: string;
-      fields: {
-        name: string;
-        partner: string;
-        email: string;
-        phone: string;
-        notes: string;
-      };
-      back: string;
-      confirm: string;
-    };
-    step4: {
+    step2: {
       badge: string;
       title: string;
       summaryTitle: string;
@@ -1005,7 +985,11 @@ const en: SiteCopy = {
     kicker: 'Pricing',
     title: 'One price.\nEvery question answered.',
     intro: `From $${PLANS.essentials.price}, once. ${MONTHS_INCLUDED} months live included, then $${MAINTENANCE_MONTHLY}/mo only if you want to keep it going.`,
-    popularTag: 'Most popular',
+    slider: {
+      label: 'How many guests?',
+      fits: 'Fits {guests} guests',
+      over: 'Over 500 guests, Grande adds blocks of 100. We confirm the capacity with you.',
+    },
     plans: [
       {
         id: 'essentials',
@@ -1034,7 +1018,6 @@ const en: SiteCopy = {
           'QR guest passes + check-in',
         ],
         cta: `Order ${PLANS.signature.name}`,
-        popular: true,
       },
       {
         id: 'grande',
@@ -1201,10 +1184,10 @@ const en: SiteCopy = {
   },
 
   wizard: {
-    stepLabels: ['Your wedding', 'Plan', 'Details', 'Confirm'],
+    stepLabels: ['Your wedding', 'Payment'],
     step1: {
       title: 'Tell us about your wedding',
-      sub: 'Three things every couple knows by heart.',
+      sub: 'One short form, then secure payment. We follow up within 24 hours.',
       guestsLabel: 'How many guests?',
       guestRanges: [
         { id: 'essentials', label: 'Up to 160' },
@@ -1212,14 +1195,6 @@ const en: SiteCopy = {
         { id: 'grande', label: '301 to 500' },
         { id: 'grande-plus', label: 'More than 500' },
       ],
-      dateLabel: 'Wedding date',
-      locationLabel: 'City / Country',
-      next: 'Choose plan',
-    },
-    step2: {
-      title: 'Our recommendation',
-      sub: 'Pick a different tier any time. The price never changes later.',
-      reason: '{guests} guests fits {plan}.',
       reasonPlus: 'For more than 500 guests, Grande is the fit, plus add-on blocks of 100 guests. We will confirm capacity with you.',
       addon: {
         title: 'Add the AI Coordinator',
@@ -1227,23 +1202,10 @@ const en: SiteCopy = {
         includedNote: 'Included with Grande.',
         options: { none: 'Not now', once: `$${COORDINATOR_ONCE} one-time`, monthly: `$${COORDINATOR_MONTHLY} per month` },
       },
-      back: 'Back',
-      next: 'Add details',
+      fields: { names: 'Your names', email: 'Email address', date: 'Wedding date', location: 'City / Country' },
+      next: 'Continue to payment',
     },
-    step3: {
-      title: 'Almost there',
-      sub: 'We follow up within 24 hours to get started.',
-      fields: {
-        name: 'Your name',
-        partner: "Partner's name",
-        email: 'Email address',
-        phone: 'Phone (optional)',
-        notes: 'Anything we should know? (optional)',
-      },
-      back: 'Back',
-      confirm: 'Place order',
-    },
-    step4: {
+    step2: {
       badge: 'Order received',
       title: "You're all set.",
       summaryTitle: 'Summary',
@@ -1932,7 +1894,11 @@ const es: SiteCopy = {
     kicker: 'Precios',
     title: 'Un solo pago.\nCada pregunta respondida.',
     intro: `Desde $${PLANS.essentials.price}, una sola vez. ${MONTHS_INCLUDED} meses activos incluidos, luego $${MAINTENANCE_MONTHLY}/mes solo si quieres seguir.`,
-    popularTag: 'Más popular',
+    slider: {
+      label: '¿Cuántos invitados?',
+      fits: 'Ideal para {guests} invitados',
+      over: 'Con más de 500 invitados, Grande suma bloques de 100. Confirmamos la capacidad contigo.',
+    },
     plans: [
       {
         id: 'essentials',
@@ -1961,7 +1927,6 @@ const es: SiteCopy = {
           'Pases QR + check-in',
         ],
         cta: `Pedir ${PLANS.signature.name}`,
-        popular: true,
       },
       {
         id: 'grande',
@@ -2122,10 +2087,10 @@ const es: SiteCopy = {
   },
 
   wizard: {
-    stepLabels: ['Tu boda', 'Plan', 'Detalles', 'Confirmar'],
+    stepLabels: ['Tu boda', 'Pago'],
     step1: {
       title: 'Cuéntanos sobre tu boda',
-      sub: 'Tres cosas que toda pareja sabe de memoria.',
+      sub: 'Un formulario corto y luego el pago seguro. Te contactamos en menos de 24 horas.',
       guestsLabel: '¿Cuántos invitados?',
       guestRanges: [
         { id: 'essentials', label: 'Hasta 160' },
@@ -2133,14 +2098,6 @@ const es: SiteCopy = {
         { id: 'grande', label: '301 a 500' },
         { id: 'grande-plus', label: 'Más de 500' },
       ],
-      dateLabel: 'Fecha de la boda',
-      locationLabel: 'Ciudad / País',
-      next: 'Elegir plan',
-    },
-    step2: {
-      title: 'Nuestra recomendación',
-      sub: 'Puedes elegir otro plan cuando quieras. El precio nunca cambia después.',
-      reason: '{guests} invitados encaja con {plan}.',
       reasonPlus: 'Para más de 500 invitados, Grande es el plan, más bloques de 100 invitados adicionales. Confirmamos la capacidad contigo.',
       addon: {
         title: 'Agregar el Coordinador IA',
@@ -2148,23 +2105,10 @@ const es: SiteCopy = {
         includedNote: 'Incluido en Grande.',
         options: { none: 'Ahora no', once: `$${COORDINATOR_ONCE} pago único`, monthly: `$${COORDINATOR_MONTHLY} al mes` },
       },
-      back: 'Atrás',
-      next: 'Agregar datos',
+      fields: { names: 'Sus nombres', email: 'Correo electrónico', date: 'Fecha de la boda', location: 'Ciudad / País' },
+      next: 'Continuar al pago',
     },
-    step3: {
-      title: 'Ya casi',
-      sub: 'Te contactamos en menos de 24 horas para empezar.',
-      fields: {
-        name: 'Tu nombre',
-        partner: 'Nombre de tu pareja',
-        email: 'Correo electrónico',
-        phone: 'Teléfono (opcional)',
-        notes: '¿Algo que debamos saber? (opcional)',
-      },
-      back: 'Atrás',
-      confirm: 'Hacer pedido',
-    },
-    step4: {
+    step2: {
       badge: 'Pedido recibido',
       title: 'Todo listo.',
       summaryTitle: 'Resumen',

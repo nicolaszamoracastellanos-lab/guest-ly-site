@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react';
 
-export type PlanId = 'essentials' | 'signature' | 'grande';
+import type { PlanId } from '../pricing';
+
+export type { PlanId };
 
 export interface WizardApi {
-  /** Open the get-started wizard, optionally preselecting a plan. */
-  open: (plan?: PlanId) => void;
+  /** Open the order form, optionally with a plan and the guest count picked. */
+  open: (plan?: PlanId, guests?: string) => void;
 }
 
 export const WizardContext = createContext<WizardApi>({ open: () => {} });

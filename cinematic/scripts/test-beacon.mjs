@@ -88,7 +88,8 @@ check(beaconFiles(offDir).length === 0, 'URL-empty build still contains a beacon
 const offIndexJs = readdirSync(join(offDir, 'assets')).filter((f) => /^index-.*\.js$/.test(f));
 for (const f of offIndexJs) {
   const js = readFileSync(join(offDir, 'assets', f), 'utf8');
-  check(!js.includes('__glt') && !js.includes('keepalive'), `URL-empty build ${f} still carries beacon code`);
+  /* One keepalive is the order email's (config.ts); the beacon would be a second. */
+  check(!js.includes('__glt') && js.split('keepalive').length <= 2, `URL-empty build ${f} still carries beacon code`);
 }
 
 /* ---------- static servers ---------- */
@@ -192,6 +193,7 @@ async function newContext(opts, { webdriver = false, dnt = false, gpc = false } 
   await ctx.route('https://alexnico.guest-ly.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"reply":"Here is the answer."}' }),
   );
+  await ctx.route('https://formsubmit.co/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":"true"}' }));
   await ctx.route('https://app.guest-ly.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>app</title>' }));
   return ctx;
 }
@@ -260,7 +262,9 @@ async function waitFor(fn, ms, what) {
   await page.locator('.wiz').waitFor();
   await page.locator('.wiz-range').first().click();
   await page.locator('.wiz input[type="date"]').fill('2027-06-12');
-  await page.locator('.wiz input:not([type])').fill('Secret Ville 123');
+  await page.locator('.wiz input[autocomplete="name"]').fill('Secret Couple 123');
+  await page.locator('.wiz input[type="email"]').fill('secret@example.com');
+  await page.locator('.wiz__fields input:not([type])').last().fill('Secret Ville 123');
   await page.locator('.wiz__continue').click();
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
@@ -285,7 +289,7 @@ async function waitFor(fn, ms, what) {
     check(!h.headers.cookie, `a beacon carried a cookie: ${h.headers.cookie}`);
     check(!h.headers.referer, `a beacon carried a Referer: ${h.headers.referer}`);
     check(h.headers.origin === ON, `origin ${h.headers.origin}, expected ${ON}`);
-    check(!/Secret Ville|secret question/i.test(h.body), 'typed text reached a beacon body');
+    check(!/Secret Ville|Secret Couple|secret@|secret question/i.test(h.body), 'typed text reached a beacon body');
   }
   const batches = batchesOf(list);
   batches.forEach((b, i) => validateBatch(b, `A batch ${i}`));

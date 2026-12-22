@@ -10,21 +10,22 @@ import { BookGate, BookLine } from '../booking/BookingContext';
 type AddonChoice = 'none' | 'once' | 'monthly';
 
 interface WizardProps {
-  initialPlan: PlanId;
+  /* Set when a plan card opened the form, with the guest count picked there. */
+  initialPlan: PlanId | null;
+  guests: string | null;
   onClose: () => void;
 }
 
 interface Fields {
-  name: string;
-  partner: string;
+  names: string;
   email: string;
-  phone: string;
-  notes: string;
+  date: string;
+  location: string;
 }
 
 type GuestRange = 'essentials' | 'signature' | 'grande' | 'grande-plus';
 
-const EMPTY_FIELDS: Fields = { name: '', partner: '', email: '', phone: '', notes: '' };
+const EMPTY_FIELDS: Fields = { names: '', email: '', date: '', location: '' };
 
 const RANGE_TO_PLAN: Record<GuestRange, PlanId> = {
   essentials: 'essentials',
@@ -33,29 +34,25 @@ const RANGE_TO_PLAN: Record<GuestRange, PlanId> = {
   'grande-plus': 'grande',
 };
 
-/* 4-step order wizard, inverted per wave 5: the couple starts with what
-   they know by heart (guest count, date, city), gets a recommendation
-   second, leaves contact details third (the lead is captured here, before
-   any payment talk), and sees the honest payment step last. */
-export function Wizard({ initialPlan, onClose }: WizardProps) {
+/* The order form: guests, who, when and where, then the payment step. The
+   guest count picks the plan. Submitting emails the order to us, so the lead
+   is kept even if the payment is not finished. */
+export function Wizard({ initialPlan, guests, onClose }: WizardProps) {
   const { t, lang } = useLang();
   const w = t.wizard;
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  /* The inversion: everyone answers guest count first, even from a plan
-     card. The clicked plan stays preselected until the range recommends. */
-  const [range, setRange] = useState<GuestRange | null>(null);
-  const [plan, setPlan] = useState<PlanId>(initialPlan);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [range, setRange] = useState<GuestRange | null>(guests === '500+' ? 'grande-plus' : initialPlan);
+  const [exact, setExact] = useState(guests);
   const [addon, setAddon] = useState<AddonChoice>('none');
-  const [date, setDate] = useState('');
-  const [location, setLocation] = useState('');
   const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const plans = t.pricing.plans;
+  const plan: PlanId = range ? RANGE_TO_PLAN[range] : 'signature';
   const selected = plans.find((p) => p.id === plan) ?? plans[1];
   const price = selected.price;
-  const rangeLabel = w.step1.guestRanges.find((r) => r.id === range)?.label ?? selected.guests;
+  const rangeLabel = exact ?? w.step1.guestRanges.find((r) => r.id === range)?.label ?? selected.guests;
 
   /* Scroll lock + ESC while the modal is mounted. Escape closes the top
      layer only: while the booking dialog is open above, it is that one's. */
@@ -77,15 +74,15 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
     emit({ k: 'wizard_step', n: step });
   }, [step]);
 
-  const setField = (key: keyof Fields) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const setField = (key: keyof Fields) => (e: ChangeEvent<HTMLInputElement>) =>
     setFields((v) => ({ ...v, [key]: e.target.value }));
 
   const pickRange = (r: GuestRange) => {
     setRange(r);
-    setPlan(RANGE_TO_PLAN[r]);
+    setExact(null);
   };
 
-  const couple = [fields.name, fields.partner].filter(Boolean).join(' & ') || '·';
+  const couple = fields.names.trim() || '·';
   const addonIncluded = plan === 'grande';
   /* What the couple pays today: plan price, plus the add-on when picked
      (ADDON_PRICE once, or the first ADDON_MONTHLY month of the subscription). */
@@ -93,27 +90,21 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
   const addonCharged = addonMode !== 'none';
   const total = price + (addonMode === 'once' ? ADDON_PRICE : addonMode === 'monthly' ? ADDON_MONTHLY : 0);
   const addonLabel = addonIncluded
-    ? w.step2.addon.includedNote
+    ? w.step1.addon.includedNote
     : addonMode === 'once'
-      ? w.step4.addonOnce
+      ? w.step2.addonOnce
       : addonMode === 'monthly'
-        ? w.step4.addonMonthly
-        : w.step4.addonNo;
-  const priceLabel = addonMode === 'monthly' ? w.step4.priceMonthly.replace('{total}', `$${total}`) : `$${total}`;
+        ? w.step2.addonMonthly
+        : w.step2.addonNo;
+  const priceLabel = addonMode === 'monthly' ? w.step2.priceMonthly.replace('{total}', `$${total}`) : `$${total}`;
 
-  const reason =
-    range === 'grande-plus'
-      ? w.step2.reasonPlus
-      : w.step2.reason.replace('{guests}', rangeLabel).replace('{plan}', selected.name);
-
-  /* Order payload: same field names and subject shape as production. */
+  /* Order payload: same field names and subject shape as before. */
   const order = useMemo(
     () => ({
       couple,
       email: fields.email || '·',
-      phone: fields.phone || '·',
-      wedding_date: date || '·',
-      location: location || '·',
+      wedding_date: fields.date || '·',
+      location: fields.location || '·',
       guest_range: rangeLabel,
       plan: `${selected.name} · ${selected.guests}`,
       ai_coordinator: addonIncluded
@@ -124,18 +115,17 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
             ? `yes ($${ADDON_MONTHLY}/mo subscription)`
             : 'no',
       price: addonMode === 'monthly' ? `$${total} today, then $${ADDON_MONTHLY}/mo` : `$${total} · one-time`,
-      notes: fields.notes || '·',
       language: lang,
     }),
-    [couple, fields, date, location, rangeLabel, selected, addonMode, addonIncluded, total, lang],
+    [couple, fields, rangeLabel, selected, addonMode, addonIncluded, total, lang],
   );
   const orderSubject = `New order: ${couple} · ${selected.name}${addonCharged ? ` + Coordinator (${addonMode})` : ''} · $${total}`;
 
   const confirmOrder = () => {
-    /* The lead is captured here, at the end of step 3, even if payment is
+    /* The lead is captured here, before the payment, even if payment is
        abandoned. Fire-and-forget; the mailto fallback covers failures. */
     sendNotification(orderSubject, order).catch(() => {});
-    setStep(4);
+    setStep(2);
   };
 
   const mailtoHref = useMemo(() => {
@@ -157,13 +147,13 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
   const payLink = PAY_LINKS[payKey] || PAY_LINKS[plan] || '';
   const payUrl = useMemo(() => {
     if (!payLink) return '';
-    const ref = `${couple}-${date}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+    const ref = `${couple}-${fields.date}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
     const params = new URLSearchParams();
     if (fields.email) params.set('prefilled_email', fields.email);
     if (ref) params.set('client_reference_id', ref);
     const qs = params.toString();
     return qs ? payLink + (payLink.includes('?') ? '&' : '?') + qs : payLink;
-  }, [payLink, couple, date, fields.email]);
+  }, [payLink, couple, fields.date, fields.email]);
 
   return (
     <div
@@ -195,7 +185,7 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
             className="wiz__body"
             onSubmit={(e) => {
               e.preventDefault();
-              if (range) setStep(2);
+              if (range) confirmOrder();
             }}
           >
             <h2 className="wiz__title">{w.step1.title}</h2>
@@ -219,14 +209,57 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
               </div>
             </fieldset>
 
+            {range && (
+              <>
+                <div className="wiz-pick" aria-live="polite">
+                  <span className="wiz-pick__name">{selected.name}</span>
+                  <span className="wiz-pick__guests">{selected.guests}</span>
+                  <span className="wiz-pick__price">{priceLabel}</span>
+                  <span className="wiz-pick__fee">{selected.priceNote}</span>
+                </div>
+                {range === 'grande-plus' && <p className="wiz__note">{w.step1.reasonPlus}</p>}
+
+                <div className={addonIncluded ? 'wiz-addon wiz-addon--included' : 'wiz-addon'}>
+                  <div className="wiz-addon__txt">
+                    <strong>{w.step1.addon.title}</strong>
+                    <span>{addonIncluded ? w.step1.addon.includedNote : w.step1.addon.pitch}</span>
+                  </div>
+                  {!addonIncluded && (
+                    <div className="wiz-addon__opts" role="radiogroup" aria-label={w.step1.addon.title}>
+                      {(['none', 'once', 'monthly'] as const).map((opt) => (
+                        <label key={opt} className="wiz-addon__opt">
+                          <input
+                            type="radio"
+                            name="wiz-addon"
+                            value={opt}
+                            checked={addon === opt}
+                            onChange={() => setAddon(opt)}
+                          />
+                          <span>{w.step1.addon.options[opt]}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
             <div className="wiz__fields">
               <label className="field">
-                <span>{w.step1.dateLabel}</span>
-                <input required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                <span>{w.step1.fields.names}</span>
+                <input required autoComplete="name" value={fields.names} onChange={setField('names')} />
               </label>
               <label className="field">
-                <span>{w.step1.locationLabel}</span>
-                <input required value={location} onChange={(e) => setLocation(e.target.value)} />
+                <span>{w.step1.fields.email}</span>
+                <input required type="email" autoComplete="email" value={fields.email} onChange={setField('email')} />
+              </label>
+              <label className="field">
+                <span>{w.step1.fields.date}</span>
+                <input required type="date" value={fields.date} onChange={setField('date')} />
+              </label>
+              <label className="field">
+                <span>{w.step1.fields.location}</span>
+                <input required value={fields.location} onChange={setField('location')} />
               </label>
             </div>
 
@@ -237,149 +270,38 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
         )}
 
         {step === 2 && (
-          <div className="wiz__body">
-            <h2 className="wiz__title">{w.step2.title}</h2>
-            <p className="wiz__sub">{reason}</p>
-
-            <div className="wiz__plans" role="radiogroup" aria-label={w.stepLabels[1]}>
-              {plans.map((pl) => (
-                <button
-                  key={pl.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={plan === pl.id}
-                  className={plan === pl.id ? 'wiz-plan on' : 'wiz-plan'}
-                  onClick={() => setPlan(pl.id)}
-                >
-                  <span className="wiz-plan__name">
-                    {pl.name}
-                    {pl.id === RANGE_TO_PLAN[range ?? 'signature'] ? (
-                      <em className="wiz-plan__pop" aria-hidden="true">
-                        ✦
-                      </em>
-                    ) : null}
-                  </span>
-                  <span className="wiz-plan__channels">{pl.guests}</span>
-                  <span className="wiz-plan__price">${pl.price}</span>
-                  <span className="wiz-plan__fee">{pl.priceNote}</span>
-                </button>
-              ))}
-            </div>
-
-            <p className="wiz__note">{w.step2.sub}</p>
-
-            <div className={addonIncluded ? 'wiz-addon wiz-addon--included' : 'wiz-addon'}>
-              <div className="wiz-addon__txt">
-                <strong>{w.step2.addon.title}</strong>
-                <span>{addonIncluded ? w.step2.addon.includedNote : w.step2.addon.pitch}</span>
-              </div>
-              {!addonIncluded && (
-                <div className="wiz-addon__opts" role="radiogroup" aria-label={w.step2.addon.title}>
-                  {(['none', 'once', 'monthly'] as const).map((opt) => (
-                    <label key={opt} className="wiz-addon__opt">
-                      <input
-                        type="radio"
-                        name="wiz-addon"
-                        value={opt}
-                        checked={addon === opt}
-                        onChange={() => setAddon(opt)}
-                      />
-                      <span>{w.step2.addon.options[opt]}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="wiz__nav">
-              <button type="button" className="btn btn--ghost" onClick={() => setStep(1)}>
-                {w.step2.back}
-              </button>
-              <button type="button" className="btn btn--gold" onClick={() => setStep(3)}>
-                {w.step2.next}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <form
-            className="wiz__body"
-            onSubmit={(e) => {
-              e.preventDefault();
-              confirmOrder();
-            }}
-          >
-            <h2 className="wiz__title">{w.step3.title}</h2>
-            <p className="wiz__sub">{w.step3.sub}</p>
-
-            <div className="wiz__fields">
-              <label className="field">
-                <span>{w.step3.fields.name}</span>
-                <input required autoComplete="name" value={fields.name} onChange={setField('name')} />
-              </label>
-              <label className="field">
-                <span>{w.step3.fields.partner}</span>
-                <input value={fields.partner} onChange={setField('partner')} />
-              </label>
-              <label className="field">
-                <span>{w.step3.fields.email}</span>
-                <input required type="email" autoComplete="email" value={fields.email} onChange={setField('email')} />
-              </label>
-              <label className="field">
-                <span>{w.step3.fields.phone}</span>
-                <input type="tel" autoComplete="tel" value={fields.phone} onChange={setField('phone')} />
-              </label>
-              <label className="field field--full">
-                <span>{w.step3.fields.notes}</span>
-                <textarea rows={3} value={fields.notes} onChange={setField('notes')} />
-              </label>
-            </div>
-
-            <div className="wiz__nav">
-              <button type="button" className="btn btn--ghost" onClick={() => setStep(2)}>
-                {w.step3.back}
-              </button>
-              <button type="submit" className="btn btn--gold">
-                {w.step3.confirm}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {step === 4 && (
           <div className="wiz__body wiz__body--confirm">
             <span className="badge">
               <span className="badge__dot" aria-hidden="true" />
-              {w.step4.badge}
+              {w.step2.badge}
             </span>
-            <h2 className="wiz__title">{w.step4.title}</h2>
+            <h2 className="wiz__title">{w.step2.title}</h2>
 
             <div className="wiz-summary">
-              <h3 className="wiz-summary__head">{w.step4.summaryTitle}</h3>
+              <h3 className="wiz-summary__head">{w.step2.summaryTitle}</h3>
               <dl>
                 <div>
-                  <dt>{w.step4.rows.plan}</dt>
+                  <dt>{w.step2.rows.plan}</dt>
                   <dd>{selected.name}</dd>
                 </div>
                 <div>
-                  <dt>{w.step4.rows.guests}</dt>
+                  <dt>{w.step2.rows.guests}</dt>
                   <dd>{rangeLabel}</dd>
                 </div>
                 <div>
-                  <dt>{w.step4.rows.couple}</dt>
+                  <dt>{w.step2.rows.couple}</dt>
                   <dd>{couple}</dd>
                 </div>
                 <div>
-                  <dt>{w.step4.rows.date}</dt>
-                  <dd>{date || '·'}</dd>
+                  <dt>{w.step2.rows.date}</dt>
+                  <dd>{fields.date || '·'}</dd>
                 </div>
                 <div>
-                  <dt>{w.step4.rows.addon}</dt>
+                  <dt>{w.step2.rows.addon}</dt>
                   <dd>{addonLabel}</dd>
                 </div>
                 <div>
-                  <dt>{addonMode === 'monthly' ? w.step4.rows.price.split(' · ')[0] : w.step4.rows.price}</dt>
+                  <dt>{addonMode === 'monthly' ? w.step2.rows.price.split(' · ')[0] : w.step2.rows.price}</dt>
                   <dd>{priceLabel}</dd>
                 </div>
               </dl>
@@ -389,13 +311,13 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
               {payUrl ? (
                 <>
                   <a className="btn btn--gold btn--lg" href={payUrl} target="_blank" rel="noopener noreferrer" data-track={`pay-${payKey}`}>
-                    {w.step4.payCta.replace('{price}', `$${total}`)}
+                    {w.step2.payCta.replace('{price}', `$${total}`)}
                   </a>
-                  <p className="wiz-pay__note">{w.step4.payNoteLinked}</p>
+                  <p className="wiz-pay__note">{w.step2.payNoteLinked}</p>
                 </>
               ) : (
                 <p className="wiz-pay__note">
-                  {w.step4.payNoteFallback.replace('{email}', fields.email || '·')}
+                  {w.step2.payNoteFallback.replace('{email}', fields.email || '·')}
                 </p>
               )}
               {WHATSAPP ? (
@@ -406,18 +328,18 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {w.step4.whatsapp}
+                  {w.step2.whatsapp}
                 </a>
               ) : null}
               <p className="wiz-pay__refund">
-                {w.step4.refundLine} <a href="/refunds">{w.step4.refundLink}</a>.
+                {w.step2.refundLine} <a href="/refunds">{w.step2.refundLink}</a>.
               </p>
             </div>
 
             <div className="wiz-next">
-              <h3 className="wiz-next__head">{w.step4.nextTitle}</h3>
+              <h3 className="wiz-next__head">{w.step2.nextTitle}</h3>
               <ol>
-                {w.step4.next.map((n, i) => (
+                {w.step2.next.map((n, i) => (
                   <li key={i}>
                     <span className="wiz-next__n" aria-hidden="true">
                       {i + 1}
@@ -440,12 +362,12 @@ export function Wizard({ initialPlan, onClose }: WizardProps) {
             )}
 
             <p className="wiz-mailfb">
-              {w.step4.mailFallback} <a href={mailtoHref}>{w.step4.mailFallbackLink}</a>.
+              {w.step2.mailFallback} <a href={mailtoHref}>{w.step2.mailFallbackLink}</a>.
             </p>
 
             <div className="wiz__nav wiz__nav--confirm">
               <button type="button" className="btn btn--ghost" onClick={onClose}>
-                {w.step4.backHome}
+                {w.step2.backHome}
               </button>
             </div>
           </div>

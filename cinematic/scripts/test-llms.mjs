@@ -115,7 +115,7 @@ const fixture = () => ({
       check(text1.includes(`- ${p.name}: USD ${p.price}. ${guestsLabel(id, lang)}.`), `${name}: no plan line for ${p.name}`);
     check(text1.includes(copy.en.footer.contact.email), `${name}: no contact address`);
   }
-  check(files['llms.txt'].includes('500+ guests') && files['es/llms.txt'].includes('Hasta 160 invitados'), 'caps differ from the cards');
+  check(files['llms.txt'].includes('301 guests and up') && files['es/llms.txt'].includes('Hasta 160 invitados'), 'caps differ from the cards');
   check(!/\b60 guests/.test(text), 'the old 60-guest cap is back');
   check(files['llms.txt'].includes('USD 79 once, or USD 19 per month'), 'add-on prices missing');
 }

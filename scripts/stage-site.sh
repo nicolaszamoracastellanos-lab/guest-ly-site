@@ -20,7 +20,7 @@ REQUIRED=(
   terms/index.html      # /terms (prerendered; linked by the site, app and store listing)
   refunds/index.html    # /refunds (prerendered; linked by the site)
   assets                # Vite JS and CSS chunks loaded by every page
-  textures              # textures/silk.jpg, loaded by the WebGL stage
+  stage                 # the dust tiles behind the home page (cinematic/public/stage, drawn by scripts/stage-dots.mjs)
   favicon-diamond.svg   # favicon linked by every page
   favicon.svg           # cinematic/public brand file, shipped with the build
   icons.svg             # cinematic/public brand file, shipped with the build

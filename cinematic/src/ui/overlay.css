@@ -1121,6 +1121,76 @@ body.js-ready .reveal.is-visible {
 
 /* ---------------------------------------------------------------- pricing */
 
+.guest-pick {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.2rem 1.4rem;
+  max-width: 46rem;
+  margin: 0 auto 2.8rem;
+  padding: 1.2rem clamp(1.3rem, 3vw, 2rem) 1.1rem;
+}
+
+.guest-pick__label {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+}
+
+.guest-pick__num {
+  min-width: 2.4em;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  line-height: 1.1;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--accent-text-strong);
+}
+
+/* The gold part of the track follows the thumb (--at, 0 to 1). */
+.guest-pick__range {
+  --thumb: 28px;
+  grid-column: 1 / -1;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong)) no-repeat 0 50% /
+      calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at)) 4px,
+    linear-gradient(var(--border), var(--border)) no-repeat 0 50% / 100% 4px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.guest-pick__range:active {
+  cursor: grabbing;
+}
+
+.guest-pick__range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  box-shadow: 0 0 0 1px var(--accent), 0 4px 14px var(--accent-35);
+}
+
+.guest-pick__range::-moz-range-thumb {
+  width: calc(var(--thumb) - 6px);
+  height: calc(var(--thumb) - 6px);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  box-shadow: 0 0 0 1px var(--accent), 0 4px 14px var(--accent-35);
+}
+
+.guest-pick__over {
+  grid-column: 1 / -1;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
 .plan-grid {
   display: grid;
   gap: 1.6rem;
@@ -1134,7 +1204,7 @@ body.js-ready .reveal.is-visible {
   padding: clamp(1.6rem, 3vw, 2.2rem);
 }
 
-.plan--popular {
+.plan--fits {
   border-color: var(--accent-text);
   background: var(--accent-08);
   box-shadow: 0 0 60px var(--accent-12), var(--shadow-card);
@@ -1272,12 +1342,19 @@ body.js-ready .reveal.is-visible {
   margin-right: 0.45rem;
 }
 
+/* Stacked cards: the plan that fits comes first. */
+@media (max-width: 979px) {
+  .plan-grid > :has(.plan--fits) {
+    order: -1;
+  }
+}
+
 @media (min-width: 980px) {
   .plan-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .plan--popular {
+  .plan--fits {
     transform: scale(1.045);
     z-index: 1;
   }
@@ -1657,67 +1734,41 @@ body.js-ready .reveal.is-visible {
   max-width: 34rem;
 }
 
-.wiz__plans {
+.wiz-pick {
   display: grid;
-  gap: 0.8rem;
-  margin-top: 1.4rem;
-}
-
-.wiz-plan {
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 1.05rem 1.1rem;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-card);
-  background: var(--glass-bg);
-  transition:
-    border-color var(--dur-fast) ease,
-    background var(--dur-fast) ease,
-    box-shadow var(--dur-fast) ease;
-}
-
-.wiz-plan.on {
-  border-color: var(--accent-text);
-  background: var(--accent-12);
-  box-shadow: 0 0 30px var(--accent-12);
-}
-
-.wiz-plan__name {
-  display: flex;
+  grid-template-columns: 1fr auto;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.15rem 1rem;
+  margin-top: 1rem;
+  padding: 1.05rem 1.2rem;
+  border: 1px solid var(--accent-text);
+  border-radius: var(--radius-card);
+  background: var(--accent-12);
+}
+
+.wiz-pick__name {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.3rem;
 }
 
-.wiz-plan__pop {
-  font-style: normal;
-  color: var(--accent-text);
-  font-size: 0.85rem;
-}
-
-.wiz-plan__channels {
-  font-size: 0.72rem;
-  color: var(--text-faint);
-  letter-spacing: 0.03em;
-}
-
-.wiz-plan__price {
-  margin-top: 0.35rem;
+.wiz-pick__price {
+  grid-area: 1 / 2;
+  text-align: right;
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  line-height: 1;
+  font-size: 1.6rem;
+  line-height: 1.1;
   color: var(--accent-text-strong);
 }
 
-.wiz-plan__fee {
-  font-size: 0.68rem;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text-faint);
+.wiz-pick__guests,
+.wiz-pick__fee {
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.wiz-pick__fee {
+  text-align: right;
 }
 
 .wiz__continue {
@@ -1740,8 +1791,7 @@ body.js-ready .reveal.is-visible {
   color: var(--text-muted);
 }
 
-.field input,
-.field textarea {
+.field input {
   min-height: 46px;
   padding: 0.65rem 0.9rem;
   border-radius: calc(var(--radius-card) - 8px);
@@ -1753,13 +1803,8 @@ body.js-ready .reveal.is-visible {
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
-.field textarea {
-  min-height: 96px;
-  resize: vertical;
-}
 
-.field input:focus,
-.field textarea:focus {
+.field input:focus {
   outline: none;
   border-color: var(--accent-text);
   box-shadow: 0 0 0 3px var(--accent-12);
@@ -1871,16 +1916,8 @@ body.js-ready .reveal.is-visible {
 }
 
 @media (min-width: 640px) {
-  .wiz__plans {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .wiz__fields {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .field--full {
-    grid-column: 1 / -1;
   }
 
   .wiz__nav--confirm {
@@ -2172,8 +2209,8 @@ body.js-ready .reveal.is-visible {
 
 .wiz-addon__opt input:checked + span {
   border-color: var(--accent);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-text-strong);
+  background: var(--accent-12);
 }
 
 .wiz-addon__opt input:focus-visible + span {

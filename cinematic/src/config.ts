@@ -71,6 +71,7 @@ export function sendNotification(subject: string, data: Record<string, string>) 
   return fetch(`https://formsubmit.co/ajax/${ORDER_INBOX}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    keepalive: true, /* it must survive the couple moving on to Stripe */
     body: JSON.stringify({ _subject: subject, _captcha: 'false', _template: 'box', ...data }),
   });
 }

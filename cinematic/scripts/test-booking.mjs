@@ -882,9 +882,7 @@ for (const lang of ['en', 'es']) {
   await page.locator('[data-track="hero-start"]').click();
   await page.locator('.wiz-range').first().click();
   await page.locator('.wiz input[type="date"]').fill('2027-05-15');
-  await page.locator('.wiz__body label input:not([type])').first().fill('La Paz');
-  await page.locator('.wiz__continue').click();
-  await page.locator('.wiz button.btn--gold').click();
+  await page.locator('.wiz__fields input:not([type])').last().fill('La Paz');
   await page.locator('.wiz input[autocomplete="name"]').fill('Ana Pérez');
   await page.locator('.wiz input[type="email"]').fill('ana@example.com');
   await page.locator('.wiz button[type="submit"]').click();

@@ -28,7 +28,7 @@ expect('offer prices = PLANS', product.offers.map((o) => Number(o.price)), Objec
 expect(
   'offer guest caps',
   product.offers.map((o) => o.description.split('.')[0]),
-  ['Up to 160 guests', 'Up to 300 guests', '500+ guests'],
+  ['Up to 160 guests', 'Up to 300 guests', '301 guests and up'],
 );
 expect('currency', [...new Set(product.offers.map((o) => o.priceCurrency))], ['USD']);
 if (/\b60 guests/.test(JSON.stringify(product))) errors.push('the old 60-guest cap is back in the offers');
@@ -42,7 +42,7 @@ for (const loc of ['en', 'es']) {
     expect(`${loc} ${plan.id} guests`, plan.guests, guestsLabel(plan.id, loc));
   });
 }
-expect('es caps', copy.es.pricing.plans.map((p) => p.guests), ['Hasta 160 invitados', 'Hasta 300 invitados', '500+ invitados']);
+expect('es caps', copy.es.pricing.plans.map((p) => p.guests), ['Hasta 160 invitados', 'Hasta 300 invitados', 'Desde 301 invitados']);
 
 /* Every copy string, EN and ES, may name only our own prices and the
    included month count from pricing.ts. Competitor prices in the compare
