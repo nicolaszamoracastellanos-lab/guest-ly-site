@@ -1,0 +1,163 @@
+/* The world behind the page (Stage.tsx). Only transform and opacity move, so
+   nothing here lays out or paints again while it runs. */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  background: var(--bg);
+}
+
+.stage > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* Four corner colours blended across the screen: the lower pair fills the
+   box, the upper pair lies over it and fades out towards the bottom. */
+.stage-wash {
+  background: linear-gradient(90deg, var(--wash-bl), var(--wash-br));
+}
+
+.stage-wash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--wash-tl), var(--wash-tr));
+  -webkit-mask-image: linear-gradient(black, transparent);
+  mask-image: linear-gradient(black, transparent);
+}
+
+/* Dust: one repeating tile per layer, one tile taller than the screen, moved
+   up by exactly one tile. scripts/stage-dots.mjs draws the tiles. */
+.stage > .stage-dust {
+  bottom: -900px;
+  background-size: 1000px 900px;
+  background-position: 50% 0;
+  animation: stage-rise 75s linear infinite;
+  will-change: transform;
+}
+
+.stage-dust-near {
+  background-image: var(--dust-near);
+}
+
+.stage > .stage-dust-far {
+  background-image: var(--dust-far);
+  animation-duration: 120s;
+}
+
+@keyframes stage-rise {
+  to {
+    transform: translateY(-900px);
+  }
+}
+
+.petal {
+  position: absolute;
+  left: calc(50% + var(--x));
+  top: var(--y);
+  width: var(--size);
+  height: calc(var(--size) * 0.56);
+  border-radius: 50%;
+  opacity: var(--petal-opacity);
+  transform: rotate(var(--turn)) rotateX(var(--tip));
+  animation: petal-drift var(--s) ease-in-out infinite alternate;
+}
+
+/* Every petal starts part of the way through its drift, so they never move
+   as one. */
+.petal:nth-child(3n) {
+  animation-delay: -7s;
+}
+
+.petal:nth-child(3n + 1) {
+  animation-delay: -13s;
+}
+
+@keyframes petal-drift {
+  from {
+    transform: translate(-2.4vh, 3.4vh) rotate(calc(var(--turn) - 22deg)) rotateX(var(--tip));
+  }
+  50% {
+    transform: translate(2vh, 0.4vh) rotate(var(--turn)) rotateX(calc(var(--tip) + 14deg));
+  }
+  to {
+    transform: translate(-1.2vh, -3.6vh) rotate(calc(var(--turn) + 26deg)) rotateX(calc(var(--tip) - 12deg));
+  }
+}
+
+.petal-1 { background: linear-gradient(160deg, var(--petal-1), var(--petal-1-shade)); }
+.petal-2 { background: linear-gradient(160deg, var(--petal-2), var(--petal-2-shade)); }
+.petal-3 { background: linear-gradient(160deg, var(--petal-3), var(--petal-3-shade)); }
+.petal-4 { background: linear-gradient(160deg, var(--petal-4), var(--petal-4-shade)); }
+.petal-5 { background: linear-gradient(160deg, var(--petal-5), var(--petal-5-shade)); }
+
+/* A narrow screen has no empty margins, so there is dust and no petals. */
+@media (max-width: 719px) {
+  .stage-petals {
+    display: none;
+  }
+}
+
+/* The reader asked for less motion: the same picture, standing still. */
+@media (prefers-reduced-motion: reduce) {
+  .stage > .stage-dust,
+  .petal {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+[data-theme='day'] {
+  --wash-tl: #fdf6ee;
+  --wash-tr: #f1dfc5;
+  --wash-bl: #f4e1d5;
+  --wash-br: #eddfc8;
+  --dust-near: url('/stage/dots-near-day.svg');
+  --dust-far: url('/stage/dots-far-day.svg');
+  --petal-opacity: 0.92;
+  --petal-1: #b49a5e;
+  --petal-1-shade: #94793f;
+  --petal-2: #9a7336;
+  --petal-2-shade: #7a5426;
+  --petal-3: #c7a096;
+  --petal-3-shade: #a5827a;
+  --petal-4: #b8a468;
+  --petal-4-shade: #978349;
+  --petal-5: #8d6630;
+  --petal-5-shade: #6b4818;
+}
+
+/* A phone sees the middle of the same wash. */
+@media (max-width: 719px) {
+  [data-theme='day'] {
+    --wash-tl: #f8efe2;
+    --wash-tr: #f5e7d4;
+    --wash-bl: #f2e0d0;
+    --wash-br: #f0e0cd;
+  }
+}
+
+[data-theme='night'] {
+  --wash-tl: var(--ink);
+  --wash-tr: #0e1217;
+  --wash-bl: var(--ink);
+  --wash-br: #0f1217;
+  --dust-near: url('/stage/dots-near-night.svg');
+  --dust-far: url('/stage/dots-far-night.svg');
+  --petal-opacity: 0.85;
+  --petal-1: #9a8a84;
+  --petal-1-shade: #7f6a65;
+  --petal-2: #aaa69d;
+  --petal-2-shade: #89847b;
+  --petal-3: #96794a;
+  --petal-3-shade: #745a2f;
+  --petal-4: #a48e60;
+  --petal-4-shade: #7f6b41;
+  --petal-5: #86693b;
+  --petal-5-shade: #664c23;
+}

@@ -12,7 +12,7 @@ export type { LegalKind };
 
 /* Static legal routes (/privacy, /terms, /refunds): one bilingual page per
    topic with the EN/ES toggle, prerendered to real files so they are
-   crawlable on GitHub Pages. Deliberately light: no WebGL, just the themed
+   crawlable on GitHub Pages. Deliberately light: just the themed
    static backdrop. */
 function LegalBody({ kind }: { kind: LegalKind }) {
   const { t, lang, setLang } = useLang();

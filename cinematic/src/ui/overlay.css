@@ -4,7 +4,7 @@
 /* Guest-ly: DOM overlay for the cinematic experience.
    Mobile-first: base rules target phones; min-width queries scale up.
    All color/font/spacing/radius/shadow values come from src/styles/tokens.css;
-   translucency variants are derived from tokens via color-mix so the WebGL
+   translucency variants are derived from tokens via color-mix so the moving
    backdrop stays visible everywhere (no opaque section backgrounds). */
 
 .overlay-page {
